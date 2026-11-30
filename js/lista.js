@@ -586,7 +586,8 @@ window.GDO = window.GDO || {};
       // La fresca se corta; la congelada viene en caja cerrada de 12 kg y una
       // hamburguesa o milanesa ya elaborada tampoco se "cortan".
       re: /SUPREMA/i,
-      no: /CONGELAD|HAMBURG|MEDALL|MILANES|NUGGET|ARROLL|MATAMBRE/i,
+      // BURG: la "LUIGI BURGUER ... (100% SUPREMA)" es hamburguesa aunque no diga HAMBURG.
+      no: /CONGELAD|BURG|MEDALL|MILANES|NUGGET|ARROLL|MATAMBRE/i,
       titulo: '¿Cómo la quiere?',
       opciones: ['Entera', 'Fileteada para milanesa', 'Para churrasquitos', 'En cubos'],
     },
