@@ -46,6 +46,13 @@ window.GDO = window.GDO || {};
     if (!fsOn() || !obj || !obj.id) return;
     try { GDO.FB.db.collection(coll).doc(obj.id).set(fsClean(obj)); } catch (e) {}
   }
+  // Escribe SOLO los campos que cambiaron (merge). Así un pedido abierto en otro aparato con una copia
+  // vieja no pisa lo que sumó el bot mientras tanto (caso Nachito 2-dic-2026: el bot le sumó 4 kg de
+  // milanesas a las 00:00 y al ubicar el pedido a mano el panel guardó los productos de antes).
+  function fsMerge(coll, id, cambios) {
+    if (!fsOn() || !id || !cambios || !Object.keys(cambios).length) return;
+    try { GDO.FB.db.collection(coll).doc(id).set(fsClean(Object.assign({ id: id }, cambios)), { merge: true }); } catch (e) {}
+  }
   function fsDel(coll, id) {
     if (!fsOn() || !id) return;
     try { GDO.FB.db.collection(coll).doc(id).delete(); } catch (e) {}
@@ -542,13 +549,20 @@ window.GDO = window.GDO || {};
     pedidos: () => db.pedidos,
     pedido: (id) => db.pedidos.find((p) => p.id === id),
     upsertPedido(p) {
-      let full;
-      if (p.id) { full = Object.assign(db.pedidos.find((x) => x.id === p.id), p); }
+      let full, cambios = null;
+      if (p.id) {
+        const ex = db.pedidos.find((x) => x.id === p.id);
+        // Lo que de verdad cambió respecto de la copia local. Si el que llama pasó el MISMO objeto ya
+        // modificado (repartidor), no hay con qué comparar: se guarda entero como antes.
+        if (ex && ex !== p) { cambios = {}; Object.keys(p).forEach((k) => { if (k !== 'id' && estable(ex[k]) !== estable(p[k])) cambios[k] = p[k]; }); }
+        full = Object.assign(ex, p);
+      }
       // `creado`: hasta ahora un pedido NO guardaba ninguna fecha propia. Si nunca
       // se entregaba y no le cargaban fecha de entrega, quedaba sin fecha en toda
       // la base — y el CRM no lo podía contar como compra (no sabía CUÁNDO fue).
       else { p.id = uid('p'); p.estado = p.estado || 'pendiente'; p.historia = []; p.creado = p.creado || Date.now(); db.pedidos.push(p); full = p; }
-      persist(db); fsSet('pedidos', full);
+      persist(db);
+      if (cambios) fsMerge('pedidos', full.id, cambios); else fsSet('pedidos', full);
       // Si el pedido está en una ruta, mantené sincronizadas las coordenadas que la
       // ruta lleva embebidas (las usa el seguimiento del cliente y el ETA). Sin
       // esto, editar la dirección dejaba la ruta apuntando a la ubicación anterior.
