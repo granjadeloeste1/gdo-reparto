@@ -764,13 +764,26 @@ window.GDO = window.GDO || {};
     const a = VIAS[i], b = VIAS[i + 1];
     return a[1] + (b[1] - a[1]) * (lng - a[0]) / (b[0] - a[0]);
   }
+  // Ciudadela (Matías, 3-dic-2026): se entrega desde la Autopista del Oeste hacia las vías del Sarmiento
+  // y también cruzándolas. Del otro lado de la autopista (hacia Caseros) NO se entrega.
+  // Tendido del Acceso Oeste tomado de OpenStreetMap, [lng, lat] de oeste a este.
+  const AUTOPISTA = [[-58.5950, -34.63220], [-58.5850, -34.63129], [-58.5750, -34.63123], [-58.5650, -34.63062], [-58.5550, -34.62958], [-58.5500, -34.63025], [-58.5400, -34.63391], [-58.5350, -34.63485], [-58.5290, -34.63465]];
+  function latAutopista(lng) {
+    let i = 0;
+    while (i < AUTOPISTA.length - 2 && lng > AUTOPISTA[i + 1][0]) i++;
+    const a = AUTOPISTA[i], b = AUTOPISTA[i + 1];
+    return a[1] + (b[1] - a[1]) * (lng - a[0]) / (b[0] - a[0]);
+  }
+  const SIN_CIUDADELA = 'Ciudadela (pasando la Autopista del Oeste)';
+  function sinEntregaCiudadela(lat, lng) { return +lng > -58.60 && +lng < -58.52 && +lat > latAutopista(+lng) ? SIN_CIUDADELA : ''; }
   const sinTilde = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   // ¿En esa localidad hay un lado al que no vamos?
-  const conVias = (localidad) => { const l = sinTilde(localidad); return /castelar/.test(l) ? 'Castelar' : /ituzaingo/.test(l) ? 'Ituzaingó' : ''; };
+  const conVias = (localidad) => { const l = sinTilde(localidad); return /castelar/.test(l) ? 'Castelar' : /ituzaingo/.test(l) ? 'Ituzaingó' : /ciudadela/.test(l) ? 'Ciudadela' : ''; };
   // 'Castelar Sur' / 'Ituzaingó Sur' / 'Morón Sur' si el punto cae al sur de las vías; '' si se entrega.
   function sinEntrega(lat, lng, localidad) {
     const m = conVias(localidad);
     if (!m || lat == null || lng == null || isNaN(+lat) || isNaN(+lng)) return '';
+    if (m === 'Ciudadela') return sinEntregaCiudadela(lat, lng);
     if (+lng < -58.72 || +lng > -58.5655) return '';   // lejos de ese tramo: lo resuelve el control de partido
     return +lat < latVias(+lng) ? m + ' Sur' : '';
   }
