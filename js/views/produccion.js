@@ -346,13 +346,15 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     return '$' + Math.round(n).toLocaleString('es-AR') + ' ' + uu;
   }
   /* Teléfono del cliente como link a su chat de WhatsApp: se puede tocar en la pantalla y
-     también en el PDF (html2pdf deja los <a> como links). wa.me sirve en la PC y en el celular. */
+     también en el PDF (html2pdf deja los <a> como links). En la COMPUTADORA va directo a
+     web.whatsapp.com (la sesión abierta en Chrome): wa.me abría la app de escritorio, que tiene OTRO
+     número (pedido de Matias, 5-dic-2026). En el celular sigue wa.me, que abre la app. */
   function telHTML(p) {
     if (!p.telefono) return '';
     const W = GDO.Wpp;
     const t = W && W.tieneTel(p.telefono) ? W.tel(p.telefono) : '';
     if (!t) return '<span class="pr-ped-tel">📞 ' + esc(p.telefono) + '</span>';
-    return '<a class="pr-ped-tel pr-ped-wa" href="https://wa.me/' + t + '" target="_blank" rel="noopener" title="Abrir su chat de WhatsApp">💬 ' + esc(p.telefono) + '</a>';
+    return '<a class="pr-ped-tel pr-ped-wa" href="' + (W.link ? W.link(p.telefono, '') : 'https://wa.me/' + t) + '" target="_blank" rel="noopener" title="Abrir su chat de WhatsApp">💬 ' + esc(p.telefono) + '</a>';
   }
   function hojaPedido(p, orden) {
     const items = (p.items || []).map((it, i) => ({ it: it, i: i, cat: categoriaDe(it) }))
