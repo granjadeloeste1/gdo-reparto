@@ -7,7 +7,7 @@ window.GDO = window.GDO || {};
   const root = () => document.getElementById('app');
   // Versión visible en el pie (subir junto con el CACHE del sw.js en cada deploy)
   // para verificar de un vistazo que la app esté actualizada.
-  const VERSION = 'v163';
+  const VERSION = 'v164';
   GDO.VERSION = VERSION;
   GDO.footHTML = () => `<div class="gdo-foot" style="text-align:center;font-size:10.5px;color:#9a9a9d;padding:16px 10px 26px;opacity:.85;line-height:1.4">Propiedad de Granja del Oeste<sup style="font-size:8px">®</sup> · ${VERSION}</div>`;
 
@@ -63,7 +63,7 @@ window.GDO = window.GDO || {};
      fijas las de todos los días y el resto va en "Más": antes se mostraban las
      7 primeras, apretadas, y Vendedores/Promos/Usuarios/Vehículos no se podían
      abrir desde el teléfono. */
-  const TAB_FIJAS = ['#/pedidos', '#/produccion', '#/rutas', '#/clientes'];
+  const TAB_FIJAS = ['#/pedidos', '#/produccion', '#/rutas', '#/club'];
   function barraCelular(nav) {
     if (nav.length <= 5) return { fijas: nav, resto: [] };
     const fijas = TAB_FIJAS.map((hs) => nav.find((n) => n.hash === hs)).filter(Boolean);
