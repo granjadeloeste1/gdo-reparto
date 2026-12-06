@@ -334,7 +334,14 @@ textarea{resize:vertical;min-height:74px}
   .mobile-tabbar a .ic{display:block;font-size:19px}
   .mobile-tabbar a.active{color:var(--naranja)}
   .main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  /* "Más": el resto de las secciones, en una lista arriba de la barra. */
+  .mobile-tabbar a{cursor:pointer}
+  .tab-mas-pop:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px;position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));background:#fff;border:1px solid var(--gris-bd);border-radius:14px;padding:8px;z-index:41;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .tab-mas-pop a{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 10px;border-radius:10px;font-size:14px;font-weight:600;color:var(--negro);line-height:1.2;cursor:pointer}
+  .tab-mas-pop a .ic{font-size:20px;flex:none}
+  .tab-mas-pop a.active{background:#fff7ef;color:var(--naranja-osc)}
 }
+.tab-mas-pop{display:none}
 .note{background:#fff7ea;border:1px solid #f3d9a8;color:#8a5a00;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px}
 
 /* ═════════ CRM — Clientes ═════════ */

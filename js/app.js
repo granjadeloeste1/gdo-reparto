@@ -7,15 +7,14 @@ window.GDO = window.GDO || {};
   const root = () => document.getElementById('app');
   // Versión visible en el pie (subir junto con el CACHE del sw.js en cada deploy)
   // para verificar de un vistazo que la app esté actualizada.
-  const VERSION = 'v162';
+  const VERSION = 'v163';
   GDO.VERSION = VERSION;
   GDO.footHTML = () => `<div class="gdo-foot" style="text-align:center;font-size:10.5px;color:#9a9a9d;padding:16px 10px 26px;opacity:.85;line-height:1.4">Propiedad de Granja del Oeste<sup style="font-size:8px">®</sup> · ${VERSION}</div>`;
 
   const NAV = {
     admin: [
-      // El orden importa: las 7 primeras son las que entran en la barra de abajo
-      // del celular (en el teléfono no hay panel lateral), y son justamente las
-      // de todos los días. Promos/Usuarios/Vehículos se manejan de la computadora.
+      // En el celular (no hay panel lateral) la barra de abajo muestra las de
+      // TAB_FIJAS y un botón "Más" con todas las demás: ver barraCelular().
       { hash: '#/panel', ic: '📊', t: 'Tablero' },
       { hash: '#/pedidos', ic: '📦', t: 'Pedidos' },
       { hash: '#/produccion', ic: '📋', t: 'Producción', st: 'Comanda' },
@@ -57,6 +56,18 @@ window.GDO = window.GDO || {};
   function navDe(rol) {
     const base = NAV[rol] || NAV.vendedor;
     return base.filter((n) => !CON_PERMISO[n.hash] || CON_PERMISO[n.hash]());
+  }
+
+  /* ---------- BARRA DE ABAJO DEL CELULAR ----------
+     Hasta 5 secciones entran todas. Con más (el administrador tiene 11) quedan
+     fijas las de todos los días y el resto va en "Más": antes se mostraban las
+     7 primeras, apretadas, y Vendedores/Promos/Usuarios/Vehículos no se podían
+     abrir desde el teléfono. */
+  const TAB_FIJAS = ['#/pedidos', '#/produccion', '#/rutas', '#/clientes'];
+  function barraCelular(nav) {
+    if (nav.length <= 5) return { fijas: nav, resto: [] };
+    const fijas = TAB_FIJAS.map((hs) => nav.find((n) => n.hash === hs)).filter(Boolean);
+    return { fijas, resto: nav.filter((n) => !fijas.includes(n)) };
   }
 
   /* ---------- CAMBIAR DE MODO (solo administrador) ----------
@@ -184,6 +195,7 @@ window.GDO = window.GDO || {};
 
   function renderShell(u, rol) {
     const nav = navDe(rol);
+    const { fijas, resto } = barraCelular(nav);
     const hash = location.hash;
     const noLeidas = Store.noLeidas(u.id);
     root().className = '';
@@ -215,11 +227,25 @@ window.GDO = window.GDO || {};
           ${GDO.footHTML()}
         </div>
       </div>
-      <nav class="mobile-tabbar${nav.length >= 7 ? " n7" : ""}">
-        ${nav.slice(0, 7).map((n) => `<a data-hash="${n.hash}" class="${hash.startsWith(n.hash) ? 'active' : ''}"><span class="ic">${n.ic}</span>${n.st || n.t.split(' ')[0]}</a>`).join('')}
-      </nav>`;
+      <nav class="mobile-tabbar">
+        ${fijas.map((n) => `<a data-hash="${n.hash}" class="${hash.startsWith(n.hash) ? 'active' : ''}"><span class="ic">${n.ic}</span>${n.st || n.t.split(' ')[0]}</a>`).join('')}
+        ${resto.length ? `<a id="tab-mas" role="button" aria-haspopup="true" aria-expanded="false" class="${resto.some((n) => hash.startsWith(n.hash)) ? 'active' : ''}"><span class="ic">☰</span>Más</a>` : ''}
+      </nav>
+      ${resto.length ? `<div class="tab-mas-pop" id="tab-mas-pop" hidden>
+        ${resto.map((n) => `<a data-hash="${n.hash}" class="${hash.startsWith(n.hash) ? 'active' : ''}"><span class="ic">${n.ic}</span>${n.t}</a>`).join('')}
+      </div>` : ''}`;
 
-    root().querySelectorAll('[data-hash]').forEach((a) => a.onclick = () => go(a.dataset.hash));
+    root().querySelectorAll('[data-hash]').forEach((a) => a.onclick = () => { cerrarMas(); go(a.dataset.hash); });
+    const mas = root().querySelector('#tab-mas'), masPop = root().querySelector('#tab-mas-pop');
+    function cerrarMas() { if (masPop && !masPop.hidden) { masPop.hidden = true; mas.setAttribute('aria-expanded', 'false'); } }
+    if (mas) {
+      mas.onclick = (e) => { e.stopPropagation(); masPop.hidden = !masPop.hidden; mas.setAttribute('aria-expanded', String(!masPop.hidden)); };
+      // Tocar afuera lo cierra. El listener se saca solo cuando la barra ya no existe (cada render la rehace).
+      document.addEventListener('click', function fuera(e) {
+        if (!document.body.contains(mas)) return document.removeEventListener('click', fuera);
+        if (!masPop.contains(e.target)) cerrarMas();
+      });
+    }
     root().querySelector('#sb-logout').onclick = () => App.logout();
     const tbLo = root().querySelector('#tb-logout');
     if (tbLo) tbLo.onclick = () => App.logout();
