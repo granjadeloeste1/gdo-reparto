@@ -219,7 +219,11 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     const kg = kgDe(it);
     if (kg && cant) {
       const fkg = Math.round(kg / cant * 1000) / 1000;
-      const enNombre = !it.kg && /\d\s*KGS?\b/i.test(nomProd(it));
+      /* "Ya está en el nombre" = el nombre dice ESE peso. Antes se miraba si el pedido traía los kilos
+         guardados, y la misma caja salía en dos renglones: "caja de 10 kg" (cargada en el panel, que
+         guarda los kilos) y "caja" (pedida en la página, que no los guarda). */
+      const mN = /(\d+(?:[.,]\d+)?)\s*KGS?\b/i.exec(nomProd(it));
+      const enNombre = !!mN && Math.abs(parseFloat(mN[1].replace(',', '.')) - fkg) < 0.001;
       return { total: r2(kg), totUni: 'kg', frac: enNombre ? env : env + ' de ' + nUm(fkg) + ' kg', fk: fkg, cant: cant };
     }
     return { total: cant, totUni: uni, frac: env, fk: 0, cant: cant };

@@ -51,23 +51,16 @@ test('la caja con el peso en el nombre: total en kilos y cantidad de cajas', () 
     // La página de la suprema guarda "(1 caja)" pegado al nombre: es el mismo producto.
     { lista: 'minorista', items: [{ producto: 'SUPREMA CONGELADA BELLO - IQF X 10 KG (1 caja)', cantidad: 1, unidad: 'unidad', precio: 80000 }] },
   ]);
-  const filas = com.filter((f) => f.nombre === 'SUPREMA CONGELADA BELLO - IQF X 10 KG');
-  assert.strictEqual(filas.length, com.length);                       // un solo producto
-  assert.strictEqual(filas.reduce((a, f) => a + f.total, 0), 30);     // 30 kg
-  assert.strictEqual(filas.reduce((a, f) => a + f.cant, 0), 3);       // 3 cajas
-  assert.ok(filas.every((f) => f.totUni === 'kg' && f.fk === 10));
+  // UN renglón (hasta el 6-dic-2026 salían dos: "caja de 10 kg × 2" del panel y "caja × 1" de la página).
+  assert.strictEqual(com.length, 1);
+  const s = fila(com, 'SUPREMA CONGELADA BELLO - IQF X 10 KG');
+  assert.deepStrictEqual([s.total, s.totUni, s.frac, s.fk, s.cant, s.pedidos], [30, 'kg', 'caja', 10, 3, 2]);
 });
 
-/* PENDIENTE (encontrado al armar estas pruebas, 6-dic-2026): hoy esas 3 cajas salen en DOS renglones
-   — "caja de 10 kg × 2" (pedido cargado en el panel, que guarda los kilos) y "caja × 1" (pedido de la
-   página, que no los guarda). Es el mismo producto y la misma caja: debería ser un renglón de 3.
-   Queda marcada "por hacer" hasta que Matías diga si se corrige. */
-test('la misma caja pedida por el panel y por la página sale en UN renglón', { todo: 'hoy salen dos renglones' }, () => {
-  const com = comanda([
-    { lista: 'mayorista', items: [r(/^SUPREMA CONGELADA BELLO/, 2)] },
-    { lista: 'minorista', items: [{ producto: 'SUPREMA CONGELADA BELLO - IQF X 10 KG (1 caja)', cantidad: 1, unidad: 'unidad', precio: 80000 }] },
-  ]);
-  assert.strictEqual(com.length, 1);
+test('si el peso de la pieza NO es el que dice el nombre, la fracción lo aclara', () => {
+  // Una pieza de 3 kg de un producto cuyo nombre habla de 10 kg: no es "una pieza" a secas.
+  const com = comanda([{ lista: 'mayorista', items: [{ producto: 'PRODUCTO DE PRUEBA X 10 KG', cantidad: 2, unidad: 'pieza', kg: 6 }] }]);
+  assert.deepStrictEqual([com[0].total, com[0].frac, com[0].cant], [6, 'pieza de 3 kg', 2]);
 });
 
 test('minorista: los kilos se arman con las bolsas de la lista (7 kg de milanesa = una de 5 y una de 2)', () => {
