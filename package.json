@@ -1,0 +1,8 @@
+{
+  "name": "gdo-reparto",
+  "private": true,
+  "description": "Panel de Rutas de Granja del Oeste. Este archivo solo sirve para correr las pruebas: npm test",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}

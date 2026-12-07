@@ -1,0 +1,1522 @@
+[
+ {
+  "title": "CAJONES DE POLLO",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio x Cajon",
+     "30 CAJONES",
+     "15 CAJONES",
+     "1 CAJON",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "POLLO FRESCO DON EDGARDO (MADERA)",
+      "v": [
+       54000,
+       55000,
+       56000,
+       null
+      ],
+      "d": "Pollo economico en cajon de madera."
+     },
+     {
+      "p": "POLLO *SECO* PAM (EN CAJA)",
+      "v": [
+       64000,
+       65000,
+       66000,
+       null
+      ],
+      "d": "Pollo seco, no se achica al cocinar. Caja de carton"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "TROZADO DE POLLO FRESCO",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precios x KG",
+     "100 KG",
+     "20 kg",
+     "5 KG - MINIMO",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "CUARTO TRASERO",
+      "v": [
+       3000,
+       3300,
+       3500,
+       null
+      ],
+      "d": "Cuarto Trasero"
+     },
+     {
+      "p": "SUPREMAS",
+      "v": [
+       8000,
+       8300,
+       8500,
+       null
+      ],
+      "d": "Fresca"
+     },
+     {
+      "p": "ALAS",
+      "v": [
+       2500,
+       2500,
+       2500,
+       null
+      ],
+      "d": "Sin Carcaza"
+     },
+     {
+      "p": "CHURRASQUITO DE POLLO (CONGELADO) X 1 KG",
+      "v": [
+       8000,
+       8300,
+       8500,
+       null
+      ],
+      "d": "Pata Y Muslo deshuesado En paquetes de 1 kg congelados."
+     },
+     {
+      "p": "CARCASA",
+      "v": [
+       500,
+       600,
+       700,
+       null
+      ],
+      "d": "Frescas"
+     },
+     {
+      "p": "MENUDO",
+      "v": [
+       1000,
+       1000,
+       1000,
+       null
+      ],
+      "d": "Frescos"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "SUPREMA CONGELADA",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "PRECIOS X CAJA",
+     "",
+     "6 CAJAS",
+     "1 CAJA",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "SUPREMA CONGELADA BELLO - IQF X 10 KG",
+      "v": [
+       null,
+       64500,
+       72500,
+       null
+      ],
+      "d": "Cajas de 10 kg. IQF (congeladas individualmente para fraccionar por unidad)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "BONDIOLA CONGELADA",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "PRECIOS X CAJA",
+     "10 CAJAS",
+     "5 CAJAS",
+     "1 CAJA",
+     " 3 KG C/U APROX"
+    ],
+    "rows": [
+     {
+      "p": "BONDIOLA IMPORTADA X CAJA DE 25 KG",
+      "v": [
+       177800,
+       188300,
+       200000,
+       8300
+      ],
+      "d": "Bondiola importada de origen brasilero. cajas de 25 kg, piezas de entre 2,5 y 3 kg aprox. venta al peso."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "ELABORADOS",
+  "tables": [
+   {
+    "brand": null,
+    "sub": "MILANESAS DE POLLO",
+    "headers": [
+     "PRECIOS X KILO",
+     "25 KG ",
+     "5 KG",
+     "1 KG",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "MILANESAS DE POLLO (Suprema)",
+      "v": [
+       5600,
+       6000,
+       7000,
+       null
+      ],
+      "d": "Filet de suprema de pollo rebozado con pan rayado tradicional"
+     },
+     {
+      "p": "MILANESAS DE POLLO CRUCH (Suprema) X KG",
+      "v": [
+       6900,
+       7400,
+       8600,
+       null
+      ],
+      "d": "Filet de suprema de pollo rebozado con crunch"
+     },
+     {
+      "p": "MILANESAS DE POLLO (Pata y Muslo)",
+      "v": [
+       5600,
+       6000,
+       7000,
+       null
+      ],
+      "d": "pata y muslo deshuesado rebozado con pan rayado tradicional."
+     },
+     {
+      "p": "MILANESAS DE POLLO CRUCH (Pata y Muslo)) X KG",
+      "v": [
+       6900,
+       7400,
+       8600,
+       null
+      ],
+      "d": "Filet de suprema de pollo rebozado con Crunch"
+     }
+    ]
+   },
+   {
+    "brand": null,
+    "sub": "MILANESAS DE CARNE",
+    "headers": [
+     "PRECIOS X KILO",
+     "25 KG ",
+     "5 KG",
+     "1 KG",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "MILANESAS DE NALGA REBOZADA X KG",
+      "v": [
+       12700,
+       13600,
+       15900,
+       null
+      ],
+      "d": "Filet de Nalga de novillo rebozado"
+     },
+     {
+      "p": "MILANESAS DE NALGA REBOZADA CRUNCH X KG",
+      "v": [
+       13400,
+       14300,
+       16700,
+       null
+      ],
+      "d": "Filet de Nalga de novillo rebozado con Crunch"
+     }
+    ]
+   },
+   {
+    "brand": null,
+    "sub": "MILANESAS RELLENAS",
+    "headers": [
+     "PRECIOS X UNIDAD",
+     "20 PAQUETES",
+     "10 PAQUETES",
+     "1 PAQUETE",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "MILANESA DE POLLO RELLENA CON JAMON Y QUESO 2 unidades",
+      "v": [
+       7200,
+       8400,
+       10000,
+       null
+      ],
+      "d": "Milanesas rellenas y rebozadas (2 unidades por paquete)"
+     },
+     {
+      "p": "MILANESA DE POLLO RELLENA CON JAMON, MOZZARELA Y ROQUEFORT 2 unidades",
+      "v": [
+       7200,
+       8400,
+       10000,
+       null
+      ],
+      "d": "Milanesas rellenas y rebozadas (2 unidades por paquete)"
+     },
+     {
+      "p": "MILANESA DE POLLO RELLENA CON PANCETA Y CHEDDAR 2 unidades",
+      "v": [
+       7200,
+       8400,
+       10000,
+       null
+      ],
+      "d": "Milanesas rellenas y rebozadas (2 unidades por paquete)"
+     }
+    ]
+   },
+   {
+    "brand": null,
+    "sub": "SUPREMAS RELLENAS",
+    "headers": [
+     "PRECIOS X UNIDAD",
+     "20 PAQUETES",
+     "10 PAQUETES",
+     "1 PAQUETE",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "SUPREMA RELLENA DE JAMON Y QUESO",
+      "v": [
+       7200,
+       8400,
+       10000,
+       null
+      ],
+      "d": "Supremas rellenas y rebozadas (2 unidades por paquete)"
+     },
+     {
+      "p": "SUPREMA RELLENA CON JAMON, MOZZARELA Y ROQUEFORT",
+      "v": [
+       7200,
+       8400,
+       10000,
+       null
+      ],
+      "d": "Supremas rellenas y rebozadas (2 unidades por paquete)"
+     },
+     {
+      "p": "SUPREMA RELLENA CON PANCETA Y CHEDDAR",
+      "v": [
+       7200,
+       8400,
+       10000,
+       null
+      ],
+      "d": "Supremas rellenas y rebozadas (2 unidades por paquete)"
+     }
+    ]
+   },
+   {
+    "brand": null,
+    "sub": "ARROLLADOS",
+    "headers": [
+     "PRECIOS X UNIDAD",
+     "X25",
+     "X15",
+     "X5",
+     "X1"
+    ],
+    "rows": [
+     {
+      "p": "ARROLLADOS CLASICOS DE POLLO",
+      "v": [
+       8000,
+       8600,
+       10000,
+       12000
+      ],
+      "d": "Precio x unidad (CONGELADO)"
+     }
+    ]
+   },
+   {
+    "brand": null,
+    "sub": "PATITAS ARTESANALES CRUNCH",
+    "headers": [
+     "PRECIOS X KILO",
+     "25 KG",
+     "5 KG",
+     "1 KG",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "PATITAS ARTESANALES CRUNCH",
+      "v": [
+       7500,
+       8800,
+       10500,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "brand": null,
+    "sub": "HAMBURGUESAS",
+    "headers": [
+     "PRECIOS X KILO",
+     "25 KG ",
+     "5 KG",
+     "1 KG",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "HAMBURGUESAS DE POLLO FIT (100% SUPREMA)",
+      "v": [
+       9400,
+       10000,
+       11700,
+       null
+      ],
+      "d": "Hamburguesa casera 100% SUPREMA DE POLLO y condimentos."
+     },
+     {
+      "p": "LUIGI BURGUER FIT POLLO ESTILO ITALIANA (100% SUPREMA).",
+      "v": [
+       9400,
+       10000,
+       11700,
+       null
+      ],
+      "d": "Gourmet y aromático, ¡estilo italiano!"
+     },
+     {
+      "p": "HAMBURGUESAS DE POLLO CLASICA",
+      "v": [
+       5600,
+       6000,
+       7000,
+       null
+      ],
+      "d": "Hamburguesa casera de pollo blend de patas y suprema. Mas jugosas"
+     },
+     {
+      "p": "HAMBURGUESA DE BONDIOLA 🤩",
+      "v": [
+       7400,
+       8500,
+       9900,
+       null
+      ],
+      "d": "Hamburguesa 100% Bondiola"
+     },
+     {
+      "p": "HAMBURGUESA DE CARNE (CRIOLLA)",
+      "v": [
+       12500,
+       14300,
+       16700,
+       null
+      ],
+      "d": "Hamburguesa 100% Carne de novillo."
+     },
+     {
+      "p": "GRETA VAN DER BURGA (MIX DE CARNE Y BONDIOLA)",
+      "v": [
+       9700,
+       11100,
+       13000,
+       null
+      ],
+      "d": "Ahumado e intenso, estilo alemán."
+     }
+    ]
+   },
+   {
+    "brand": null,
+    "sub": "ALBÓNDIGAS",
+    "headers": [
+     "PRECIOS X KILO",
+     "25 KG ",
+     "5 KG",
+     "1 KG",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "ALBONDIGAS DE POLLO",
+      "v": [
+       5600,
+       6000,
+       7000,
+       null
+      ],
+      "d": "Rebozadas con pan rayado"
+     },
+     {
+      "p": "ALBONDIGAS DE POLLO CRUNCH",
+      "v": [
+       6000,
+       6500,
+       7500,
+       null
+      ],
+      "d": "Rebozadas con rebo Crunch."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "HUEVO",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precios por Unidad",
+     "",
+     "2 MAPLES",
+     "1 CAJON",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "CAJON DE HUEVOS B1 (12 MAPLES)",
+      "v": [
+       null,
+       null,
+       62000,
+       null
+      ]
+     },
+     {
+      "p": "MAPLE B1 X UNIDAD",
+      "v": [
+       null,
+       null,
+       6000,
+       null
+      ],
+      "d": "30 huevos grandes"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "REBOZADORES",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio x Bolsa",
+     "",
+     "5 BOLSAS",
+     "1 BOLSA",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "REBOZADOR CRUNCH *BAS* X 5 KG",
+      "v": [
+       null,
+       24500,
+       27500,
+       null
+      ]
+     },
+     {
+      "p": "PAN RALLADO SOL DE CAMPO X 20 KG",
+      "v": [
+       null,
+       24000,
+       27000,
+       null
+      ]
+     },
+     {
+      "p": "REBOZADOR SOL DE CAMPO X 20 KG",
+      "v": [
+       null,
+       24000,
+       27000,
+       null
+      ]
+     },
+     {
+      "p": "PAN RALLADO SOL DE CAMPO X 5 KG",
+      "v": [
+       null,
+       7600,
+       8500,
+       null
+      ]
+     },
+     {
+      "p": "REBOZADOR SOL DE CAMPO X 5 KG",
+      "v": [
+       null,
+       7600,
+       8500,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "CONGELADOS BAS FROST",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio por Caja",
+     "",
+     "",
+     "1 CAJA",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "MEDALLON DE POLLO CON JAMON Y QUESO  X 6 KG",
+      "v": [
+       null,
+       null,
+       68700,
+       null
+      ],
+      "d": "con feta de jamon y queso sobre el medallon"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "CONGELADOS GRANGYS",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio x Caja o KG",
+     "",
+     "5 CAJAS",
+     "1 CAJA",
+     "X KG"
+    ],
+    "rows": [
+     {
+      "p": "NUGGET DE POLLO TEMPURA X 6 KG (6X1KG)",
+      "v": [
+       null,
+       54200,
+       61000,
+       11300
+      ]
+     },
+     {
+      "p": "NUGGET DE POLLO CROCANTE X 6 KG (6X1KG)",
+      "v": [
+       null,
+       50900,
+       57200,
+       10600
+      ],
+      "d": "Con cereales en su rebozado marca GRANGYS"
+     },
+     {
+      "p": "MEDALLON DE POLLO X 5 KG GRANEL",
+      "v": [
+       null,
+       29300,
+       33000,
+       null
+      ]
+     },
+     {
+      "p": "MEDALLON DE POLLO RETAIL X 6 KG (6X1KG)",
+      "v": [
+       null,
+       40800,
+       45900,
+       8500
+      ],
+      "d": "de pollo rebozados"
+     },
+     {
+      "p": "MEDALLON DE POLLO CON JAMON Y QUESO X 5 KG GRANEL",
+      "v": [
+       null,
+       37300,
+       42000,
+       null
+      ]
+     },
+     {
+      "p": "MEDALLON DE POLLO CON JAMON Y QUESO RETAIL X 6 KG (6X1KG)",
+      "v": [
+       null,
+       47600,
+       53500,
+       10000
+      ],
+      "d": "Con trocitos de jamon y queso dentro del medallon"
+     },
+     {
+      "p": "MEDALLON DE POLLO CON ESPINACA Y QUESO RETAIL X 6 KG (6X1KG)",
+      "v": [
+       null,
+       47600,
+       53500,
+       10000
+      ]
+     },
+     {
+      "p": "MEDALLON DE POLLO CON ESPINACA Y QUESO GRANEL X 5 KG",
+      "v": [
+       null,
+       37300,
+       42000,
+       null
+      ]
+     },
+     {
+      "p": "PATITAS DE POLLO GRANEL X 5 KG",
+      "v": [
+       null,
+       31700,
+       35600,
+       8000
+      ]
+     },
+     {
+      "p": "FORMITAS DE MERLUZA MARINAS GRANEL X 5 KG",
+      "v": [
+       null,
+       23700,
+       26600,
+       6000
+      ],
+      "d": "de merluza con forma de objetos de mar"
+     },
+     {
+      "p": "DINOS DE POLLO RETAIL X 6 KG (6X1KG)",
+      "v": [
+       null,
+       41700,
+       46900,
+       8700
+      ],
+      "d": "De pollo con divertidas formas de Dinosaurios"
+     },
+     {
+      "p": "DINOS DE POLLO GRANEL X 5 KG",
+      "v": [
+       null,
+       32400,
+       36500,
+       null
+      ]
+     },
+     {
+      "p": "CAÑONCITOS DE MUZARELLA RETAIL X 6 KG (6X1KG)",
+      "v": [
+       null,
+       71500,
+       80400,
+       14900
+      ],
+      "d": "Mozzarella rebozada"
+     },
+     {
+      "p": "BOCADITOS DE PAPA Y QUESO X 5 KG",
+      "v": [
+       null,
+       30300,
+       34000,
+       7600
+      ]
+     },
+     {
+      "p": "BOCADITOS DE JAMON Y QUESO X 5 KG",
+      "v": [
+       null,
+       52800,
+       59400,
+       13200
+      ]
+     },
+     {
+      "p": "BOCADITOS DE ESPINACA X 5 KG",
+      "v": [
+       null,
+       27100,
+       30400,
+       6800
+      ],
+      "d": "Rellenos de espinaca y rebozados"
+     },
+     {
+      "p": "BOCADITOS DE CALABAZA CON QUESO X 5 KG",
+      "v": [
+       null,
+       30300,
+       34000,
+       7600
+      ],
+      "d": "Rellenos de calabaza y mozzarella y rebozados"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "CONGELADOS ARTICO",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio por Caja o Paquete",
+     "",
+     "X 5 CAJAS",
+     "X CAJA",
+     "X PAQUETE"
+    ],
+    "rows": [
+     {
+      "p": "MILANESA DE MERLUZA A LA ROMANA X 5KG (5X1KG)",
+      "v": [
+       null,
+       67700,
+       76200,
+       17000
+      ],
+      "d": "Filet rebozado a la romana"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "PAPAS CONGELADAS",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio x Caja",
+     "",
+     "X 5 CAJAS",
+     "X CAJA",
+     "X PAQUETE"
+    ],
+    "rows": [
+     {
+      "p": "PAPA BASTON TRADICIONAL (MCCAIN) X 15 KG (6 X 2,5 KG)",
+      "v": [
+       null,
+       66200,
+       74500,
+       13800
+      ],
+      "d": "Bolsa con 2,5 kg de papas baston tradicional"
+     },
+     {
+      "p": "PAPA SMILES (MCCAIN) X 9 KG (6 X 1,5 KG)",
+      "v": [
+       null,
+       87600,
+       98500,
+       18300
+      ],
+      "d": "Bolsa con 1,5 kg de papas con forma de carita."
+     },
+     {
+      "p": "PAPA NOISETTES (MCCAIN) 10 KG (4 X 2,5 KG)",
+      "v": [
+       null,
+       90900,
+       102300,
+       28400
+      ],
+      "d": "Bolsa con 2,5 kg de papas noissette"
+     },
+     {
+      "p": "PAPAS BASTON TRADICIONAL BEM-BRASIL X 14 KG (7X2KG)",
+      "v": [
+       null,
+       55000,
+       61900,
+       9900
+      ],
+      "d": "Bolsa con 2 kg de papas baston tradicional"
+     },
+     {
+      "p": "PAPAS CARITAS GRANGYS X 10.5 KG (10X1,05KG)",
+      "v": [
+       null,
+       51700,
+       58200,
+       6500
+      ],
+      "d": "Bolsa con 1 kg de papas con forma de carita."
+     },
+     {
+      "p": "PAPAS NOISSETTE GRANGYS X 10.5 KG (10X1,05KG)",
+      "v": [
+       null,
+       51700,
+       58200,
+       6500
+      ],
+      "d": "Bolsa con 1 kg de papas noissette"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "TARTAS INDIVIDUALES",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio por tarta",
+     "X 10 TARTAS",
+     "X 3 TARTAS",
+     "X TARTA",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "TARTA INDIVIDUAL DE CAPRESE",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE PRIMAVERA (ZAPALLITO, ZANAHORIA, CHOCLO Y CEBOLLA)",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE VERDURAS ASADAS",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE ZAPALLITO",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE MIX (ACELGA, SALSA BLANCA Y CHOCLO)",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE CALABAZA",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE ACELGA",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE CHOCLO",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE JAMON Y QUESO",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     },
+     {
+      "p": "TARTA INDIVIDUAL DE POLLO Y PUERRO",
+      "v": [
+       4600,
+       5300,
+       5800,
+       null
+      ],
+      "d": "Retiras la bolsa, 15 minutos al horno y listas para comer!!"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "MILANESA DE SOJA",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "PRECIO POR CAJA DE 15 PAQUETES",
+     "",
+     "X 5 CAJAS",
+     "X CAJA",
+     "X PAQUETE"
+    ],
+    "rows": [
+     {
+      "p": "RELLENA BROCOLI X 4 UNIDADES",
+      "v": [
+       null,
+       46900,
+       52800,
+       4000
+      ],
+      "d": "Paquete x 4 unidades"
+     },
+     {
+      "p": "RELLENA CAPRESSE X 4 UNIDADES",
+      "v": [
+       null,
+       52000,
+       58500,
+       4400
+      ]
+     },
+     {
+      "p": "RELLENA CALABAZA Y CURCUMA X 4 UNIDADES",
+      "v": [
+       null,
+       46900,
+       52800,
+       4000
+      ]
+     },
+     {
+      "p": "RELLENA ESPINACA Y MORRONES ASADOS X 4 UNIDADES",
+      "v": [
+       null,
+       46900,
+       52800,
+       4000
+      ],
+      "d": "Paquete x 4 unidades"
+     },
+     {
+      "p": "RELLENA QUESO AZUL Y MUZARELLA X 4 UNIDADES",
+      "v": [
+       null,
+       57800,
+       65000,
+       4900
+      ],
+      "d": "Paquete x 4 unidades"
+     },
+     {
+      "p": "RELLENA QUESO JAMON Y MUZARELLA X 4 UNIDADES",
+      "v": [
+       null,
+       57800,
+       65000,
+       4900
+      ],
+      "d": "Paquete x 4 unidades"
+     },
+     {
+      "p": "RELLENA ACEITUNA Y MUZARELLA X 4 UNIDADES",
+      "v": [
+       null,
+       52000,
+       58500,
+       4400
+      ]
+     },
+     {
+      "p": "ORIGINAL SIMPLE CON SAL X 4 UNIDADES (27 PAQUETES)",
+      "v": [
+       null,
+       48300,
+       54400,
+       2300
+      ],
+      "d": "Paquete x 4 unidades"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "HAMBURGUESAS VEGANAS",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio x Paquete",
+     "",
+     "X 5 PAQUETES",
+     "X 1 PAQUETE",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "ZAPALLO AL CURRY X 5 UNIDADES",
+      "v": [
+       null,
+       5400,
+       6100,
+       null
+      ],
+      "d": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad"
+     },
+     {
+      "p": "VEGANA LENTEJAS              X 5 UNIDADES",
+      "v": [
+       null,
+       5400,
+       6100,
+       null
+      ],
+      "d": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad"
+     },
+     {
+      "p": "QUINOA Y YAMANI X 5 UNIDADES",
+      "v": [
+       null,
+       5400,
+       6100,
+       null
+      ],
+      "d": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad"
+     },
+     {
+      "p": "REMOLACHA         X 5 UNIDADES",
+      "v": [
+       null,
+       5400,
+       6100,
+       null
+      ],
+      "d": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad"
+     },
+     {
+      "p": "GARBANZO Y ZANAHORIA X 5 UNIDADES",
+      "v": [
+       null,
+       5400,
+       6100,
+       null
+      ],
+      "d": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad"
+     },
+     {
+      "p": "ESPINACA              X 5 UNIDADES",
+      "v": [
+       null,
+       5400,
+       6100,
+       null
+      ],
+      "d": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "CANELONES CASEROS",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio por Bandeja",
+     "",
+     "X 10 BANDEJAS",
+     "X BANDEJA",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "RICOTA Y VERDURA (BANDEJA X 6 UNIDADES)",
+      "v": [
+       null,
+       4800,
+       5500,
+       null
+      ],
+      "d": "Bandeja por 6 unidades"
+     },
+     {
+      "p": "RICOTA Y JAMON (BANDEJA X 6 UNIDADES)",
+      "v": [
+       null,
+       4800,
+       5500,
+       null
+      ],
+      "d": "Bandeja por 6 unidades"
+     },
+     {
+      "p": "POLLO CON SALSA BLANCA (BANDEJA X 6 UNIDADES)",
+      "v": [
+       null,
+       4800,
+       5500,
+       null
+      ],
+      "d": "Bandeja por 6 unidades"
+     },
+     {
+      "p": "JAMON Y QUESO (BANDEJA X 6 UNIDADES)",
+      "v": [
+       null,
+       4800,
+       5500,
+       null
+      ],
+      "d": "Bandeja por 6 unidades"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "CONDIMENTOS (Precio x Kg)",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Precio por Kilo",
+     "",
+     "X 5 KG",
+     "X 1 KG",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "ADOBO PARA PIZZA X 1 KG",
+      "v": [
+       null,
+       7200,
+       8200,
+       null
+      ]
+     },
+     {
+      "p": "AJO EN POLVO PREMIUM X 1 KG",
+      "v": [
+       null,
+       10100,
+       11600,
+       null
+      ]
+     },
+     {
+      "p": "AJI MOLIDO PREMIUM X 1 KG",
+      "v": [
+       null,
+       10400,
+       11900,
+       null
+      ]
+     },
+     {
+      "p": "AJI MOLIDO PREMIUM AHUMADO X 1 KG",
+      "v": [
+       null,
+       11000,
+       12500,
+       null
+      ]
+     },
+     {
+      "p": "CHIMICHURRI AHUMADO X 1 KG",
+      "v": [
+       null,
+       7600,
+       8700,
+       null
+      ]
+     },
+     {
+      "p": "CHIMICHURRI PREMIUM X 1 KG",
+      "v": [
+       null,
+       9200,
+       10500,
+       null
+      ]
+     },
+     {
+      "p": "OREGANO PREMIUM X 1 KG",
+      "v": [
+       null,
+       8500,
+       9700,
+       null
+      ]
+     },
+     {
+      "p": "PROVENZAL PREMIUM X 1 KG",
+      "v": [
+       null,
+       10200,
+       11600,
+       null
+      ]
+     },
+     {
+      "p": "PIMENTON PREMIUM X1 KG",
+      "v": [
+       null,
+       8900,
+       10100,
+       null
+      ]
+     },
+     {
+      "p": "PIMENTON AHUMADO SELECCIÓN X 1KG",
+      "v": [
+       null,
+       6900,
+       7900,
+       null
+      ]
+     },
+     {
+      "p": "PAPRIKA MOLIDA (PIMENTON PICANTE) X 1 KG",
+      "v": [
+       null,
+       7500,
+       8500,
+       null
+      ]
+     },
+     {
+      "p": "PIMIENTA BLANCA MOLIDA PREMIUM X 1 KG",
+      "v": [
+       null,
+       24200,
+       27700,
+       null
+      ]
+     },
+     {
+      "p": "PIMIENTA NEGRA MOLIDA PREMIUM X 1 KG",
+      "v": [
+       null,
+       15500,
+       17700,
+       null
+      ]
+     },
+     {
+      "p": "CEBOLLA EN POLVO PREMIUM X 1 KG",
+      "v": [
+       null,
+       7900,
+       9000,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "INTEGRALES (Precio x Kg)",
+  "tables": [
+   {
+    "brand": null,
+    "sub": null,
+    "headers": [
+     "Producto",
+     "",
+     "X 5 KG",
+     "X KG",
+     ""
+    ],
+    "rows": [
+     {
+      "p": "INTEGRAL HUEVO EN POLVO PARA MILANESA X 5 KG",
+      "v": [
+       null,
+       10000,
+       11500,
+       null
+      ]
+     },
+     {
+      "p": "INTEGRAL BATTER PARA MILANESA X 1 KG",
+      "v": [
+       null,
+       8300,
+       9500,
+       null
+      ]
+     },
+     {
+      "p": "INTEGRAL PARA HAMBURGUESAS X 1 KG",
+      "v": [
+       null,
+       6200,
+       7000,
+       null
+      ]
+     },
+     {
+      "p": "INTEGRAL PARA CHORIZOS X 1 KG",
+      "v": [
+       null,
+       8100,
+       9200,
+       null
+      ]
+     },
+     {
+      "p": "BATTER AFFARI ORIGINAL X 5 KG",
+      "v": [
+       null,
+       53500,
+       null,
+       null
+      ],
+      "d": "Integral para preparado de milamesas."
+     },
+     {
+      "p": "BATTER AFFARI ORIGINAL X1 KG",
+      "v": [
+       null,
+       null,
+       13000,
+       null
+      ],
+      "d": "Integral para preparado de milamesas."
+     },
+     {
+      "p": "BATTER MAX AFFARI X 1 KG",
+      "v": [
+       null,
+       null,
+       11500,
+       null
+      ],
+      "d": "Integral para preparado de milanesas, recomendado en carnes rojas."
+     },
+     {
+      "p": "CHORIMAX ORIGINAL AFFARI X 1 KG",
+      "v": [
+       null,
+       null,
+       12500,
+       null
+      ],
+      "d": "Integral para preparado de chorizos"
+     },
+     {
+      "p": "CHORIMAX PARRILLERO AFFARI X 1 KG",
+      "v": [
+       null,
+       null,
+       12500,
+       null
+      ],
+      "d": "Integral para preparado de chorizos"
+     },
+     {
+      "p": "HAMBURMAX CLASICA 1 KG",
+      "v": [
+       null,
+       null,
+       12500,
+       null
+      ],
+      "d": "Integral para el preparado de hamburguesas. Pollo/Carne"
+     }
+    ]
+   }
+  ]
+ }
+]

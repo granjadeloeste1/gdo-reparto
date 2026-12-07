@@ -1,0 +1,1220 @@
+{
+ "productos": [
+  {
+   "cat": "CAJONES DE POLLO",
+   "sub": "CAJONES DE POLLO",
+   "nombre": "POLLO *SECO* PAM (EN CAJA)",
+   "desc": "Pollo seco, no se achica al cocinar. Caja de carton",
+   "variedad": "1 cajón",
+   "precio": 73000
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CUARTO TRASERO",
+   "desc": "Cuarto Trasero",
+   "variedad": "1 kg",
+   "precio": 4700
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CUARTO TRASERO",
+   "desc": "Cuarto Trasero",
+   "variedad": "10 kg",
+   "precio": 4000
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CUARTO TRASERO",
+   "desc": "Cuarto Trasero",
+   "variedad": "3 kg",
+   "precio": 4300
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "SUPREMAS",
+   "desc": "Fresca",
+   "variedad": "5 kg",
+   "precio": 9400
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "SUPREMAS",
+   "desc": "Fresca",
+   "variedad": "3 kg",
+   "precio": 10300
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "SUPREMAS",
+   "desc": "Fresca",
+   "variedad": "1 kg",
+   "precio": 11400
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "ALAS",
+   "desc": "Sin Carcaza",
+   "variedad": "5 kg",
+   "precio": 2800
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "ALAS",
+   "desc": "Sin Carcaza",
+   "variedad": "3 kg",
+   "precio": 3100
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "ALAS",
+   "desc": "Sin Carcaza",
+   "variedad": "1 kg",
+   "precio": 3400
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CHURRASQUITO DE POLLO (CONGELADO) X 1 KG",
+   "desc": "Pata Y Muslo deshuesado En paquetes de 1 kg congelados.",
+   "variedad": "5 kg",
+   "precio": 9400
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CHURRASQUITO DE POLLO (CONGELADO) X 1 KG",
+   "desc": "Pata Y Muslo deshuesado En paquetes de 1 kg congelados.",
+   "variedad": "3 kg",
+   "precio": 10300
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CHURRASQUITO DE POLLO (CONGELADO) X 1 KG",
+   "desc": "Pata Y Muslo deshuesado En paquetes de 1 kg congelados.",
+   "variedad": "1 kg",
+   "precio": 11400
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CARCASA",
+   "desc": "Frescas",
+   "variedad": "5 kg",
+   "precio": 800
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CARCASA",
+   "desc": "Frescas",
+   "variedad": "3 kg",
+   "precio": 900
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "CARCASA",
+   "desc": "Frescas",
+   "variedad": "1 kg",
+   "precio": 1000
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "MENUDO",
+   "desc": "Frescos",
+   "variedad": "5 kg",
+   "precio": 1100
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "MENUDO",
+   "desc": "Frescos",
+   "variedad": "3 kg",
+   "precio": 1300
+  },
+  {
+   "cat": "TROZADO DE POLLO FRESCO",
+   "sub": "TROZADO DE POLLO FRESCO",
+   "nombre": "MENUDO",
+   "desc": "Frescos",
+   "variedad": "1 kg",
+   "precio": 1400
+  },
+  {
+   "cat": "SUPREMA CONGELADA",
+   "sub": "SUPREMA CONGELADA",
+   "nombre": "SUPREMA CONGELADA BELLO - IQF X 10 KG",
+   "desc": "Cajas de 10 kg. IQF (congeladas individualmente para fraccionar por unidad)",
+   "variedad": "1 caja",
+   "precio": 80000
+  },
+  {
+   "cat": "BONDIOLA CONGELADA",
+   "sub": "BONDIOLA CONGELADA",
+   "nombre": "BONDIOLA IMPORTADA X CAJA DE 25 KG",
+   "desc": "Bondiola importada de origen brasilero. cajas de 25 kg, piezas de entre 2,5 y 3 kg aprox. venta al peso.",
+   "variedad": "Caja de 25 kg",
+   "precio": 220000
+  },
+  {
+   "cat": "BONDIOLA CONGELADA",
+   "sub": "BONDIOLA CONGELADA",
+   "nombre": "BONDIOLA IMPORTADA PIEZA ENTERA (VENTA AL PESO)",
+   "desc": "Bondiola importada de origen brasilero. pieza de entre 2,5 y 3 kg aprox. venta al peso.",
+   "variedad": "2.5 kg",
+   "precio": 9100
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO (Suprema)",
+   "desc": "Filet de suprema de pollo rebozado con pan rayado tradicional",
+   "variedad": "1 kg",
+   "precio": 8000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO (Suprema)",
+   "desc": "Filet de suprema de pollo rebozado con pan rayado tradicional",
+   "variedad": "2 kg",
+   "precio": 7500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO (Suprema)",
+   "desc": "Filet de suprema de pollo rebozado con pan rayado tradicional",
+   "variedad": "5 kg",
+   "precio": 7000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO CRUCH (Suprema) X KG",
+   "desc": "Filet de suprema de pollo rebozado con crunch",
+   "variedad": "1 kg",
+   "precio": 9500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO CRUCH (Suprema) X KG",
+   "desc": "Filet de suprema de pollo rebozado con crunch",
+   "variedad": "2 kg",
+   "precio": 9000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO CRUCH (Suprema) X KG",
+   "desc": "Filet de suprema de pollo rebozado con crunch",
+   "variedad": "5 kg",
+   "precio": 9000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO (Pata y Muslo)",
+   "desc": "pata y muslo deshuesado rebozado con pan rayado tradicional.",
+   "variedad": "1 kg",
+   "precio": 8000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO (Pata y Muslo)",
+   "desc": "pata y muslo deshuesado rebozado con pan rayado tradicional.",
+   "variedad": "2 kg",
+   "precio": 7500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO (Pata y Muslo)",
+   "desc": "pata y muslo deshuesado rebozado con pan rayado tradicional.",
+   "variedad": "5 kg",
+   "precio": 7000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO CRUCH (Pata y Muslo)) X KG",
+   "desc": "Filet de suprema de pollo rebozado con Crunch",
+   "variedad": "1 kg",
+   "precio": 9500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO CRUCH (Pata y Muslo)) X KG",
+   "desc": "Filet de suprema de pollo rebozado con Crunch",
+   "variedad": "2 kg",
+   "precio": 9000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE POLLO",
+   "nombre": "MILANESAS DE POLLO CRUCH (Pata y Muslo)) X KG",
+   "desc": "Filet de suprema de pollo rebozado con Crunch",
+   "variedad": "5 kg",
+   "precio": 9000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE CARNE",
+   "nombre": "MILANESAS DE NALGA REBOZADA X KG",
+   "desc": "Filet de Nalga de novillo rebozado",
+   "variedad": "1 kg",
+   "precio": 17500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE CARNE",
+   "nombre": "MILANESAS DE NALGA REBOZADA X KG",
+   "desc": "Filet de Nalga de novillo rebozado",
+   "variedad": "2 kg",
+   "precio": 17000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE CARNE",
+   "nombre": "MILANESAS DE NALGA REBOZADA X KG",
+   "desc": "Filet de Nalga de novillo rebozado",
+   "variedad": "5 kg",
+   "precio": 16000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE CARNE",
+   "nombre": "MILANESAS DE NALGA REBOZADA CRUNCH X KG",
+   "desc": "Filet de Nalga de novillo rebozado con Crunch",
+   "variedad": "1 kg",
+   "precio": 18500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE CARNE",
+   "nombre": "MILANESAS DE NALGA REBOZADA CRUNCH X KG",
+   "desc": "Filet de Nalga de novillo rebozado con Crunch",
+   "variedad": "2 kg",
+   "precio": 17500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS DE CARNE",
+   "nombre": "MILANESAS DE NALGA REBOZADA CRUNCH X KG",
+   "desc": "Filet de Nalga de novillo rebozado con Crunch",
+   "variedad": "5 kg",
+   "precio": 17000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS RELLENAS",
+   "nombre": "MILANESA DE POLLO RELLENA CON JAMON Y QUESO 2 unidades",
+   "desc": "Milanesas rellenas y rebozadas (2 unidades por paquete)",
+   "variedad": "1 paquete",
+   "precio": 11000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS RELLENAS",
+   "nombre": "MILANESA DE POLLO RELLENA CON JAMON, MOZZARELA Y ROQUEFORT 2 unidades",
+   "desc": "Milanesas rellenas y rebozadas (2 unidades por paquete)",
+   "variedad": "1 paquete",
+   "precio": 11000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "MILANESAS RELLENAS",
+   "nombre": "MILANESA DE POLLO RELLENA CON PANCETA Y CHEDDAR 2 unidades",
+   "desc": "Milanesas rellenas y rebozadas (2 unidades por paquete)",
+   "variedad": "1 paquete",
+   "precio": 11000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "SUPREMAS RELLENAS",
+   "nombre": "SUPREMA RELLENA DE JAMON Y QUESO",
+   "desc": "Supremas rellenas y rebozadas (2 unidades por paquete)",
+   "variedad": "1 paquete",
+   "precio": 11000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "SUPREMAS RELLENAS",
+   "nombre": "SUPREMA RELLENA CON JAMON, MOZZARELA Y ROQUEFORT",
+   "desc": "Supremas rellenas y rebozadas (2 unidades por paquete)",
+   "variedad": "1 paquete",
+   "precio": 11000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "SUPREMAS RELLENAS",
+   "nombre": "SUPREMA RELLENA CON PANCETA Y CHEDDAR",
+   "desc": "Supremas rellenas y rebozadas (2 unidades por paquete)",
+   "variedad": "1 paquete",
+   "precio": 11000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "ARROLLADOS",
+   "nombre": "ARROLLADOS CLASICOS DE POLLO",
+   "desc": "Precio x unidad (CONGELADO)",
+   "variedad": "x1",
+   "precio": 13500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "PATITAS ARTESANALES CRUNCH",
+   "nombre": "PATITAS ARTESANALES CRUNCH",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 12000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "PATITAS ARTESANALES CRUNCH",
+   "nombre": "PATITAS ARTESANALES CRUNCH",
+   "desc": "",
+   "variedad": "2 kg",
+   "precio": 11000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "PATITAS ARTESANALES CRUNCH",
+   "nombre": "PATITAS ARTESANALES CRUNCH",
+   "desc": "",
+   "variedad": "5 kg",
+   "precio": 10500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESAS DE POLLO FIT (100% SUPREMA)",
+   "desc": "Hamburguesa casera 100% SUPREMA DE POLLO y condimentos.",
+   "variedad": "1 kg",
+   "precio": 13000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESAS DE POLLO FIT (100% SUPREMA)",
+   "desc": "Hamburguesa casera 100% SUPREMA DE POLLO y condimentos.",
+   "variedad": "2 kg",
+   "precio": 12500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESAS DE POLLO FIT (100% SUPREMA)",
+   "desc": "Hamburguesa casera 100% SUPREMA DE POLLO y condimentos.",
+   "variedad": "5 kg",
+   "precio": 12000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "LUIGI BURGUER FIT POLLO ESTILO ITALIANA (100% SUPREMA).",
+   "desc": "Gourmet y aromático, ¡estilo italiano!",
+   "variedad": "1 kg",
+   "precio": 13000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "LUIGI BURGUER FIT POLLO ESTILO ITALIANA (100% SUPREMA).",
+   "desc": "Gourmet y aromático, ¡estilo italiano!",
+   "variedad": "2 kg",
+   "precio": 12500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "LUIGI BURGUER FIT POLLO ESTILO ITALIANA (100% SUPREMA).",
+   "desc": "Gourmet y aromático, ¡estilo italiano!",
+   "variedad": "5 kg",
+   "precio": 12000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESAS DE POLLO CLASICA",
+   "desc": "Hamburguesa casera de pollo blend de patas y suprema. Mas jugosas",
+   "variedad": "1 kg",
+   "precio": 8000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESAS DE POLLO CLASICA",
+   "desc": "Hamburguesa casera de pollo blend de patas y suprema. Mas jugosas",
+   "variedad": "2 kg",
+   "precio": 7500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESAS DE POLLO CLASICA",
+   "desc": "Hamburguesa casera de pollo blend de patas y suprema. Mas jugosas",
+   "variedad": "5 kg",
+   "precio": 7000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESA DE BONDIOLA 🤩",
+   "desc": "Hamburguesa 100% Bondiola",
+   "variedad": "1 kg",
+   "precio": 11000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESA DE BONDIOLA 🤩",
+   "desc": "Hamburguesa 100% Bondiola",
+   "variedad": "2 kg",
+   "precio": 10500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESA DE BONDIOLA 🤩",
+   "desc": "Hamburguesa 100% Bondiola",
+   "variedad": "5 kg",
+   "precio": 10000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESA DE CARNE (CRIOLLA)",
+   "desc": "Hamburguesa 100% Carne de novillo.",
+   "variedad": "1 kg",
+   "precio": 18500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESA DE CARNE (CRIOLLA)",
+   "desc": "Hamburguesa 100% Carne de novillo.",
+   "variedad": "2 kg",
+   "precio": 17500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "HAMBURGUESA DE CARNE (CRIOLLA)",
+   "desc": "Hamburguesa 100% Carne de novillo.",
+   "variedad": "5 kg",
+   "precio": 17000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "GRETA VAN DER BURGA (MIX DE CARNE Y BONDIOLA)",
+   "desc": "Ahumado e intenso, estilo alemán.",
+   "variedad": "1 kg",
+   "precio": 14500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "GRETA VAN DER BURGA (MIX DE CARNE Y BONDIOLA)",
+   "desc": "Ahumado e intenso, estilo alemán.",
+   "variedad": "2 kg",
+   "precio": 14000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "HAMBURGUESAS",
+   "nombre": "GRETA VAN DER BURGA (MIX DE CARNE Y BONDIOLA)",
+   "desc": "Ahumado e intenso, estilo alemán.",
+   "variedad": "5 kg",
+   "precio": 13000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "ALBÓNDIGAS",
+   "nombre": "ALBONDIGAS DE POLLO",
+   "desc": "Rebozadas con pan rayado",
+   "variedad": "1 kg",
+   "precio": 8000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "ALBÓNDIGAS",
+   "nombre": "ALBONDIGAS DE POLLO",
+   "desc": "Rebozadas con pan rayado",
+   "variedad": "2 kg",
+   "precio": 7500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "ALBÓNDIGAS",
+   "nombre": "ALBONDIGAS DE POLLO",
+   "desc": "Rebozadas con pan rayado",
+   "variedad": "5 kg",
+   "precio": 7000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "ALBÓNDIGAS",
+   "nombre": "ALBONDIGAS DE POLLO CRUNCH",
+   "desc": "Rebozadas con rebo Crunch.",
+   "variedad": "1 kg",
+   "precio": 8500
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "ALBÓNDIGAS",
+   "nombre": "ALBONDIGAS DE POLLO CRUNCH",
+   "desc": "Rebozadas con rebo Crunch.",
+   "variedad": "2 kg",
+   "precio": 8000
+  },
+  {
+   "cat": "ELABORADOS",
+   "sub": "ALBÓNDIGAS",
+   "nombre": "ALBONDIGAS DE POLLO CRUNCH",
+   "desc": "Rebozadas con rebo Crunch.",
+   "variedad": "5 kg",
+   "precio": 7500
+  },
+  {
+   "cat": "HUEVO",
+   "sub": "HUEVO",
+   "nombre": "MAPLE B1 X UNIDAD",
+   "desc": "30 huevos grandes",
+   "variedad": "1 maple",
+   "precio": 7000
+  },
+  {
+   "cat": "REBOZADORES",
+   "sub": "REBOZADORES",
+   "nombre": "REBOZADOR CRUNCH *BAS* X 5 KG",
+   "desc": "",
+   "variedad": "1 bolsa",
+   "precio": 30500
+  },
+  {
+   "cat": "REBOZADORES",
+   "sub": "REBOZADORES",
+   "nombre": "PAN RALLADO SOL DE CAMPO X 5 KG",
+   "desc": "",
+   "variedad": "1 bolsa",
+   "precio": 9500
+  },
+  {
+   "cat": "REBOZADORES",
+   "sub": "REBOZADORES",
+   "nombre": "REBOZADOR SOL DE CAMPO X 5 KG",
+   "desc": "",
+   "variedad": "1 bolsa",
+   "precio": 9500
+  },
+  {
+   "cat": "CONGELADOS BAS FROST",
+   "sub": "CONGELADOS BAS FROST",
+   "nombre": "MEDALLON DE POLLO CON JAMON Y QUESO  X 6 KG",
+   "desc": "con feta de jamon y queso sobre el medallon",
+   "variedad": "1 kg",
+   "precio": 13900
+  },
+  {
+   "cat": "CONGELADOS BAS FROST",
+   "sub": "CONGELADOS BAS FROST",
+   "nombre": "MEDALLON DE POLLO REBOZADO BAS FROST",
+   "desc": "de pollo rebozados",
+   "variedad": "1 kg",
+   "precio": 9500
+  },
+  {
+   "cat": "CONGELADOS BAS FROST",
+   "sub": "CONGELADOS BAS FROST",
+   "nombre": "NUGGETS 3 ARROYOS CON CHEDDAR",
+   "desc": "De pollo rebozados con Cheddar adentro",
+   "variedad": "1 kg",
+   "precio": 12500
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "NUGGET DE POLLO TEMPURA X 6 KG (6X1KG)",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 12500
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "NUGGET DE POLLO CROCANTE X 6 KG (6X1KG)",
+   "desc": "Con cereales en su rebozado marca GRANGYS",
+   "variedad": "1 kg",
+   "precio": 12000
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "MEDALLON DE POLLO RETAIL X 6 KG (6X1KG)",
+   "desc": "de pollo rebozados",
+   "variedad": "1 kg",
+   "precio": 9500
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "MEDALLON DE POLLO CON JAMON Y QUESO RETAIL X 6 KG (6X1KG)",
+   "desc": "Con trocitos de jamon y queso dentro del medallon",
+   "variedad": "1 kg",
+   "precio": 11000
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "PATITAS DE POLLO GRANEL X 5 KG",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 9000
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "FORMITAS DE MERLUZA MARINAS GRANEL X 5 KG",
+   "desc": "de merluza con forma de objetos de mar",
+   "variedad": "1 kg",
+   "precio": 7000
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "DINOS DE POLLO RETAIL X 6 KG (6X1KG)",
+   "desc": "De pollo con divertidas formas de Dinosaurios",
+   "variedad": "1 kg",
+   "precio": 10000
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "CAÑONCITOS DE MUZARELLA RETAIL X 6 KG (6X1KG)",
+   "desc": "Mozzarella rebozada",
+   "variedad": "1 kg",
+   "precio": 16500
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "BOCADITOS DE PAPA Y QUESO X 5 KG",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 8500
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "BOCADITOS DE JAMON Y QUESO X 5 KG",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 15000
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "BOCADITOS DE ESPINACA X 5 KG",
+   "desc": "Rellenos de espinaca y rebozados",
+   "variedad": "1 kg",
+   "precio": 7500
+  },
+  {
+   "cat": "CONGELADOS GRANGYS",
+   "sub": "CONGELADOS GRANGYS",
+   "nombre": "BOCADITOS DE CALABAZA CON QUESO X 5 KG",
+   "desc": "Rellenos de calabaza y mozzarella y rebozados",
+   "variedad": "1 kg",
+   "precio": 8500
+  },
+  {
+   "cat": "CONGELADOS ARTICO",
+   "sub": "CONGELADOS ARTICO",
+   "nombre": "MILANESA DE MERLUZA A LA ROMANA X 5KG (5X1KG)",
+   "desc": "Filet rebozado a la romana",
+   "variedad": "1 paquete",
+   "precio": 19000
+  },
+  {
+   "cat": "PAPAS CONGELADAS",
+   "sub": "PAPAS CONGELADAS",
+   "nombre": "PAPA BASTON TRADICIONAL (MCCAIN) X 15 KG (6 X 2,5 KG)",
+   "desc": "Bolsa con 2,5 kg de papas baston tradicional",
+   "variedad": "1 Paquete",
+   "precio": 15500
+  },
+  {
+   "cat": "PAPAS CONGELADAS",
+   "sub": "PAPAS CONGELADAS",
+   "nombre": "PAPA SMILES (MCCAIN) X 9 KG (6 X 1,5 KG)",
+   "desc": "Bolsa con 1,5 kg de papas con forma de carita.",
+   "variedad": "1 Paquete",
+   "precio": 20500
+  },
+  {
+   "cat": "PAPAS CONGELADAS",
+   "sub": "PAPAS CONGELADAS",
+   "nombre": "PAPA NOISETTES (MCCAIN) 10 KG (4 X 2,5 KG)",
+   "desc": "Bolsa con 2,5 kg de papas noissette",
+   "variedad": "1 Paquete",
+   "precio": 31500
+  },
+  {
+   "cat": "PAPAS CONGELADAS",
+   "sub": "PAPAS CONGELADAS",
+   "nombre": "PAPAS BASTON TRADICIONAL BEM-BRASIL X 14 KG (7X2KG)",
+   "desc": "Bolsa con 2 kg de papas baston tradicional",
+   "variedad": "1 Paquete",
+   "precio": 11000
+  },
+  {
+   "cat": "PAPAS CONGELADAS",
+   "sub": "PAPAS CONGELADAS",
+   "nombre": "PAPAS CARITAS GRANGYS X 10.5 KG (10X1,05KG)",
+   "desc": "Bolsa con 1 kg de papas con forma de carita.",
+   "variedad": "1 Paquete",
+   "precio": 7500
+  },
+  {
+   "cat": "PAPAS CONGELADAS",
+   "sub": "PAPAS CONGELADAS",
+   "nombre": "PAPAS NOISSETTE GRANGYS X 10.5 KG (10X1,05KG)",
+   "desc": "Bolsa con 1 kg de papas noissette",
+   "variedad": "1 Paquete",
+   "precio": 7500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE CAPRESE",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE PRIMAVERA (ZAPALLITO, ZANAHORIA, CHOCLO Y CEBOLLA)",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE VERDURAS ASADAS",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE ZAPALLITO",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE MIX (ACELGA, SALSA BLANCA Y CHOCLO)",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE CALABAZA",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE ACELGA",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE CHOCLO",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE JAMON Y QUESO",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "TARTAS INDIVIDUALES",
+   "sub": "TARTAS INDIVIDUALES",
+   "nombre": "TARTA INDIVIDUAL DE POLLO Y PUERRO",
+   "desc": "Retiras la bolsa, 15 minutos al horno y listas para comer!!",
+   "variedad": "1 Tarta",
+   "precio": 6500
+  },
+  {
+   "cat": "MILANESA DE SOJA",
+   "sub": "MILANESA DE SOJA",
+   "nombre": "RELLENA BROCOLI X 4 UNIDADES",
+   "desc": "Paquete x 4 unidades",
+   "variedad": "1 paquete",
+   "precio": 4500
+  },
+  {
+   "cat": "MILANESA DE SOJA",
+   "sub": "MILANESA DE SOJA",
+   "nombre": "RELLENA CAPRESSE X 4 UNIDADES",
+   "desc": "",
+   "variedad": "1 paquete",
+   "precio": 5000
+  },
+  {
+   "cat": "MILANESA DE SOJA",
+   "sub": "MILANESA DE SOJA",
+   "nombre": "RELLENA CALABAZA Y CURCUMA X 4 UNIDADES",
+   "desc": "",
+   "variedad": "1 paquete",
+   "precio": 4500
+  },
+  {
+   "cat": "MILANESA DE SOJA",
+   "sub": "MILANESA DE SOJA",
+   "nombre": "RELLENA ESPINACA Y MORRONES ASADOS X 4 UNIDADES",
+   "desc": "Paquete x 4 unidades",
+   "variedad": "1 paquete",
+   "precio": 4500
+  },
+  {
+   "cat": "MILANESA DE SOJA",
+   "sub": "MILANESA DE SOJA",
+   "nombre": "RELLENA QUESO AZUL Y MUZARELLA X 4 UNIDADES",
+   "desc": "Paquete x 4 unidades",
+   "variedad": "1 paquete",
+   "precio": 5500
+  },
+  {
+   "cat": "MILANESA DE SOJA",
+   "sub": "MILANESA DE SOJA",
+   "nombre": "RELLENA QUESO JAMON Y MUZARELLA X 4 UNIDADES",
+   "desc": "Paquete x 4 unidades",
+   "variedad": "1 paquete",
+   "precio": 5500
+  },
+  {
+   "cat": "MILANESA DE SOJA",
+   "sub": "MILANESA DE SOJA",
+   "nombre": "RELLENA ACEITUNA Y MUZARELLA X 4 UNIDADES",
+   "desc": "",
+   "variedad": "1 paquete",
+   "precio": 5000
+  },
+  {
+   "cat": "MILANESA DE SOJA",
+   "sub": "MILANESA DE SOJA",
+   "nombre": "ORIGINAL SIMPLE CON SAL X 4 UNIDADES (27 PAQUETES)",
+   "desc": "Paquete x 4 unidades",
+   "variedad": "1 paquete",
+   "precio": 3000
+  },
+  {
+   "cat": "HAMBURGUESAS VEGANAS",
+   "sub": "HAMBURGUESAS VEGANAS",
+   "nombre": "ZAPALLO AL CURRY X 5 UNIDADES",
+   "desc": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad",
+   "variedad": "1 paquete",
+   "precio": 7000
+  },
+  {
+   "cat": "HAMBURGUESAS VEGANAS",
+   "sub": "HAMBURGUESAS VEGANAS",
+   "nombre": "VEGANA LENTEJAS              X 5 UNIDADES",
+   "desc": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad",
+   "variedad": "1 paquete",
+   "precio": 7000
+  },
+  {
+   "cat": "HAMBURGUESAS VEGANAS",
+   "sub": "HAMBURGUESAS VEGANAS",
+   "nombre": "QUINOA Y YAMANI X 5 UNIDADES",
+   "desc": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad",
+   "variedad": "1 paquete",
+   "precio": 7000
+  },
+  {
+   "cat": "HAMBURGUESAS VEGANAS",
+   "sub": "HAMBURGUESAS VEGANAS",
+   "nombre": "REMOLACHA         X 5 UNIDADES",
+   "desc": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad",
+   "variedad": "1 paquete",
+   "precio": 7000
+  },
+  {
+   "cat": "HAMBURGUESAS VEGANAS",
+   "sub": "HAMBURGUESAS VEGANAS",
+   "nombre": "GARBANZO Y ZANAHORIA X 5 UNIDADES",
+   "desc": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad",
+   "variedad": "1 paquete",
+   "precio": 7000
+  },
+  {
+   "cat": "HAMBURGUESAS VEGANAS",
+   "sub": "HAMBURGUESAS VEGANAS",
+   "nombre": "ESPINACA              X 5 UNIDADES",
+   "desc": "A base de arroz yamani, lino, quinoa, fecula de mandioca, zanahoria y vegetales. Por Unidad",
+   "variedad": "1 paquete",
+   "precio": 7000
+  },
+  {
+   "cat": "CANELONES CASEROS",
+   "sub": "CANELONES CASEROS",
+   "nombre": "RICOTA Y VERDURA (BANDEJA X 6 UNIDADES)",
+   "desc": "Bandeja por 6 unidades",
+   "variedad": "1 bandeja",
+   "precio": 6500
+  },
+  {
+   "cat": "CANELONES CASEROS",
+   "sub": "CANELONES CASEROS",
+   "nombre": "RICOTA Y JAMON (BANDEJA X 6 UNIDADES)",
+   "desc": "Bandeja por 6 unidades",
+   "variedad": "1 bandeja",
+   "precio": 6500
+  },
+  {
+   "cat": "CANELONES CASEROS",
+   "sub": "CANELONES CASEROS",
+   "nombre": "POLLO CON SALSA BLANCA (BANDEJA X 6 UNIDADES)",
+   "desc": "Bandeja por 6 unidades",
+   "variedad": "1 bandeja",
+   "precio": 6500
+  },
+  {
+   "cat": "CANELONES CASEROS",
+   "sub": "CANELONES CASEROS",
+   "nombre": "JAMON Y QUESO (BANDEJA X 6 UNIDADES)",
+   "desc": "Bandeja por 6 unidades",
+   "variedad": "1 bandeja",
+   "precio": 6500
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "INTEGRAL HUEVO EN POLVO PARA MILANESA X 5 KG",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 13000
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "INTEGRAL BATTER PARA MILANESA X 1 KG",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 10500
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "INTEGRAL PARA HAMBURGUESAS X 1 KG",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 8000
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "INTEGRAL PARA CHORIZOS X 1 KG",
+   "desc": "",
+   "variedad": "1 kg",
+   "precio": 10500
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "BATTER AFFARI ORIGINAL X 5 KG",
+   "desc": "Integral para preparado de milamesas.",
+   "variedad": "1 kg",
+   "precio": 59000
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "BATTER AFFARI ORIGINAL X1 KG",
+   "desc": "Integral para preparado de milamesas.",
+   "variedad": "1 kg",
+   "precio": 14500
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "BATTER MAX AFFARI X 1 KG",
+   "desc": "Integral para preparado de milanesas, recomendado en carnes rojas.",
+   "variedad": "1 kg",
+   "precio": 13000
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "CHORIMAX ORIGINAL AFFARI X 1 KG",
+   "desc": "Integral para preparado de chorizos",
+   "variedad": "1 kg",
+   "precio": 14000
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "CHORIMAX PARRILLERO AFFARI X 1 KG",
+   "desc": "Integral para preparado de chorizos",
+   "variedad": "1 kg",
+   "precio": 14000
+  },
+  {
+   "cat": "INTEGRALES",
+   "sub": "INTEGRALES",
+   "nombre": "HAMBURMAX CLASICA 1 KG",
+   "desc": "Integral para el preparado de hamburguesas. Pollo/Carne",
+   "variedad": "1 kg",
+   "precio": 14000
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SAL DE CAMPO",
+   "desc": "sal entrefina con condimentos",
+   "variedad": "PARA CARNE",
+   "precio": 1100
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SAL DE CAMPO",
+   "desc": "sal entrefina con condimentos",
+   "variedad": "PARA POLLO",
+   "precio": 1100
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SAL DE CAMPO",
+   "desc": "sal entrefina con condimentos",
+   "variedad": "PARA CERDO Y CORDERO",
+   "precio": 1100
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SAL DE CAMPO",
+   "desc": "sal entrefina con condimentos",
+   "variedad": "PARA ACHURAS",
+   "precio": 1100
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "CHEDDAR",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "BARBACOA",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "MAYONEZA CON AJO",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "MAYONEZA PICANTE",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "TERIYAKI",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "CAESAR",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "GUACAMOLE",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "CHIMICHURRI",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "MOSTAZA DULCE",
+   "precio": 4800
+  },
+  {
+   "cat": "VARIOS",
+   "sub": "VARIOS",
+   "nombre": "SALSAS TAU DELTA",
+   "desc": "Varios sabores, para todo tipo de comidas",
+   "variedad": "BIG TAU",
+   "precio": 4800
+  }
+ ]
+}

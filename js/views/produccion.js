@@ -869,4 +869,6 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     return pdf.output('blob');
   }
   GDO._pdfPorHojas = pdfPorHojas;   // para poder probarlo aparte
+  // Lo que usan las pruebas automáticas (test/comanda.test.js). No lo usa ninguna pantalla.
+  GDO._comanda = { consolidar, partesDe, partesLista, nomProd, categoriaDe, locOrden };
 })();
