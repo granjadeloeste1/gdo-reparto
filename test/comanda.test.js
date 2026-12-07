@@ -120,3 +120,27 @@ test('hoja de armado: Villa Tesei, Hurlingham y William Morris van al final, en 
   // "El Palomar" y "Palomar" son la misma localidad.
   assert.strictEqual(o('El Palomar').k, o('Palomar').k);
 });
+
+// Regla de Matías (7-dic-2026): la bondiola congelada figura también en la categoría CERDO de la lista
+// minorista. Está dos veces en la lista, pero es un solo producto: se pide y se suma una sola vez.
+test('un producto repetido en dos categorías de la lista minorista cuenta una sola vez', () => {
+  const fs = require('fs'), path = require('path');
+  const { panel } = require('./_panel');
+  const leer = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'ejemplos', f), 'utf8'));
+  const min = leer('lista-minorista.json');
+  const bondiolas = min.productos.filter((p) => /^BONDIOLA IMPORTADA/.test(p.nombre));
+  assert.ok(bondiolas.length >= 2, 'la lista de ejemplo no trae la bondiola');
+  min.productos = min.productos.concat(bondiolas.map((p) => Object.assign({}, p, { cat: 'CERDO', sub: 'CERDO' })));
+  const P = panel({ listas: { mayorista: leer('lista-mayorista.json'), minorista: min }, extra: ['js/views/produccion.js'] }).GDO;
+  const ops = P.Lista.opciones('minorista').filter((o) => /^BONDIOLA IMPORTADA/.test(o.nombre));
+  assert.strictEqual(ops.length, bondiolas.length, 'la bondiola quedó repetida en el buscador de productos');
+  const pieza = ops.find((o) => /PIEZA/.test(o.nombre));
+  assert.strictEqual(pieza.tiers.length, 1);
+  assert.match(pieza.seccion, /BONDIOLA CONGELADA/);
+  const com = plano(P._comanda.consolidar([
+    { lista: 'minorista', items: [P.Lista.renglon(pieza, 5)] },
+    { lista: 'minorista', items: [P.Lista.renglon(pieza, 2.5)] },
+  ]));
+  assert.strictEqual(com.length, 1);
+  assert.strictEqual(com[0].total, 7.5);
+});

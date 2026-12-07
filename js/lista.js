@@ -168,7 +168,15 @@ window.GDO = window.GDO || {};
   function aplanarMinorista(data) {
     const filas = (data && data.productos) || [];
     const porNombre = {};
-    filas.forEach((f) => { (porNombre[f.nombre] = porNombre[f.nombre] || []).push(f); });
+    // Un producto puede figurar en DOS categorías de la hoja (la bondiola congelada también está en CERDO,
+    // 7-dic-2026): es el mismo producto, cuenta una sola vez. Vale la primera vez que aparece.
+    const vistos = {};
+    filas.forEach((f) => {
+      const k = f.nombre + '|' + (f.variedad || '');
+      if (vistos[k]) return;
+      vistos[k] = true;
+      (porNombre[f.nombre] = porNombre[f.nombre] || []).push(f);
+    });
     const out = [];
     Object.keys(porNombre).forEach((nombre) => {
       const vs = porNombre[nombre];
