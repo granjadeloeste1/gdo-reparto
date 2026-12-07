@@ -475,7 +475,7 @@ window.GDO = window.GDO || {};
      "rellena" y armó una milanesa de POLLO rellena para una clienta que había pedido de SOJA.
      conRubro(): COPIA de la regla de la tienda (gdo-tienda/reglas.js), que es la que manda y la que usa el bot.
      Si se cambia allá, copiarla acá igual: el bot compara las dos y avisa por Telegram si dan distinto.
-     No cambiarle el encabezado "function conRubro(n, rubro)": por ahí la encuentra el bot.
+     No cambiarle el nombre ni los parámetros (n, rubro): por ahí la encuentra el bot.
      Los catálogos de acá siguen con el nombre crudo (EQUIV, métricas); el rubro se agrega al MOSTRAR
      (nombreItem) y al guardar un pedido cargado a mano (renglon). */
   function conRubro(n, rubro) {
