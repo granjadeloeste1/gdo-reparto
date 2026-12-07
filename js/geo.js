@@ -43,10 +43,10 @@ window.GDO = window.GDO || {};
   const GEOREF = 'https://apis.datos.gob.ar/georef/api';
   /* Georef es una API pública que a veces tarda o directamente no contesta (6-dic-2026: caída, y sin tope
      el buscador de direcciones quedaba esperando para siempre). Cada consulta tiene 4 s; si no contesta, se
-     la deja descansar 1 minuto y mientras tanto todo sigue con Google y OSM. */
+     la deja descansar 5 minutos y mientras tanto todo sigue con Google y OSM. */
   let _georefCaido = 0;
   async function _georefFetch(url) {
-    if (_georefCaido && Date.now() - _georefCaido < 60000) throw new Error('georef en pausa');
+    if (_georefCaido && Date.now() - _georefCaido < 300000) throw new Error('georef en pausa');
     const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
     try { const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: c.signal }); _georefCaido = 0; return r; }
     catch (e) { _georefCaido = Date.now(); throw e; }
@@ -374,9 +374,10 @@ window.GDO = window.GDO || {};
        así que la dirección correcta no aparecía. Ahora: primero las de Google que caen en la
        zona de reparto, después las de Georef de la zona (Georef sí tiene la de Morón), y recién
        si no hay nada en la zona, las de Google de otros lados. */
-    // Georef sale AL MISMO TIEMPO que Google y con tope de 2,5 s: es una API pública que a veces tarda o no
+    // Georef sale AL MISMO TIEMPO que Google y con tope de 1,5 s (si no llega, descansa 5 minutos): es una API pública que a veces tarda o no
     // contesta, y sin tope dejaba al cliente de la tienda esperando las sugerencias (6-dic-2026).
-    const pGeo = Promise.race([_suggestGeoref(q, max), new Promise((ok) => setTimeout(() => ok([]), 2500))]).catch(() => []);
+    let llego = false; // si a los 1,5 s no llegó se la da por caída; si después contesta, _georefFetch la vuelve a habilitar
+    const pGeo = Promise.race([_suggestGeoref(q, max).then((r) => { llego = true; return r; }), new Promise((ok) => setTimeout(() => { if (!llego) _georefCaido = Date.now(); ok([]); }, 1500))]).catch(() => []);
     let goo = [];
     try { goo = (await suggestGoogle(q)) || []; } catch (e) { goo = []; }
     const locsZona = Object.keys(PARTIDO_DE);
