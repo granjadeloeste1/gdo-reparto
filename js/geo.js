@@ -1,4 +1,35 @@
-/* ====== GDO Reparto — geocodificación (dirección → coordenadas) ======
+/* ====== GDO Geo — UN SOLO ARCHIVO PARA LA TIENDA Y PARA RUTAS ======
+   Geocodificación y autocompletado de direcciones (Google Maps + Georef AR + OSM).
+   Es el MISMO archivo en los dos sitios: gdo-tienda/geo.js (index, vista-minorista, combo, suprema) y
+   gdo-reparto/js/geo.js (panel). Regla de Matias (6-dic-2026): no hay versión propia de cada uno.
+   Si algo anda mal se corrige ACÁ y se copia TAL CUAL al otro repo; el bot avisa por Telegram si las
+   dos copias publicadas dejan de ser iguales. Antes la tienda tenía una copia vieja, sin los arreglos
+   de Rutas (calles homónimas de otro partido, esquinas, corte si Google no contesta). */
+/* ===== Google Maps Platform (geocodificación precisa) =====
+   Mismo motor que la app de reparto. La clave está restringida por dominio
+   (HTTP referrer) en la consola de Google: solo funciona desde
+   rutas.granjadeloeste.com y lista.granjadeloeste.com. Si la clave falla o no
+   carga, todo sigue funcionando con Georef + OSM (gratis).
+   En Rutas, Google ya lo carga js/config.js (antes que este archivo): acá no se carga dos veces. */
+window.GDO = window.GDO || {};
+GDO.CONFIG = GDO.CONFIG || { googleKey: 'AIzaSyCPwMUNJjtukzrFC2C2saOV49HPESfr3Jk' };
+(function () {
+  if (GDO.Google) return; // ya lo cargó la página (Rutas)
+  GDO.Google = { ready: Promise.resolve(false), disponible: false };
+  var key = (GDO.CONFIG.googleKey || '').trim();
+  if (!key) return; // sin clave: seguimos con Georef/OSM
+  GDO.Google.ready = new Promise(function (resolve) {
+    window.__gdoGmapsReady = function () { GDO.Google.disponible = true; resolve(true); };
+    var s = document.createElement('script');
+    s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) +
+      '&libraries=geometry,places&loading=async&callback=__gdoGmapsReady';
+    s.async = true; s.defer = true;
+    s.onerror = function () { resolve(false); };
+    document.head.appendChild(s);
+  });
+})();
+
+/* ====== Geocodificación (dirección → coordenadas) ======
    Usa Nominatim (OpenStreetMap): gratis, sin API key ni tarjeta. Cachea los
    resultados en localStorage para no repetir consultas. Política de uso de
    Nominatim: máx ~1 consulta por segundo (por eso locatePending va con pausa).
@@ -10,6 +41,17 @@ window.GDO = window.GDO || {};
   // Gratis, sin API key ni tarjeta, CORS habilitado, coordenadas a nivel de casa
   // y mucha mejor cobertura que OSM en Hurlingham/Villa Tesei.
   const GEOREF = 'https://apis.datos.gob.ar/georef/api';
+  /* Georef es una API pública que a veces tarda o directamente no contesta (6-dic-2026: caída, y sin tope
+     el buscador de direcciones quedaba esperando para siempre). Cada consulta tiene 4 s; si no contesta, se
+     la deja descansar 1 minuto y mientras tanto todo sigue con Google y OSM. */
+  let _georefCaido = 0;
+  async function _georefFetch(url) {
+    if (_georefCaido && Date.now() - _georefCaido < 60000) throw new Error('georef en pausa');
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+    try { const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: c.signal }); _georefCaido = 0; return r; }
+    catch (e) { _georefCaido = Date.now(); throw e; }
+    finally { clearTimeout(t); }
+  }
   const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
   // ---- Cobertura: TODA la provincia de Buenos Aires + CABA ----------------
@@ -202,7 +244,7 @@ window.GDO = window.GDO || {};
     const k = (+lat).toFixed(4) + ',' + (+lng).toFixed(4);
     if (_ubi[k]) return _ubi[k];
     try {
-      const r = await fetch(GEOREF + '/ubicacion?' + new URLSearchParams({ lat: String(lat), lon: String(lng) }), { headers: { Accept: 'application/json' } });
+      const r = await _georefFetch(GEOREF + '/ubicacion?' + new URLSearchParams({ lat: String(lat), lon: String(lng) }));
       if (!r.ok) return null;
       const u = ((await r.json()) || {}).ubicacion || {};
       const out = { provincia: (u.provincia && u.provincia.nombre) || '', partido: (u.departamento && u.departamento.nombre) || '' };
@@ -230,7 +272,7 @@ window.GDO = window.GDO || {};
     const params = { direccion: q, provincia: provincia || 'Buenos Aires', max: String(max || 6), campos: 'estandar' };
     if (departamento) params.departamento = departamento;
     if (localidad) params.localidad = localidad;
-    const r = await fetch(GEOREF + '/direcciones?' + new URLSearchParams(params), { headers: { Accept: 'application/json' } });
+    const r = await _georefFetch(GEOREF + '/direcciones?' + new URLSearchParams(params));
     if (!r.ok) return [];
     const data = await r.json();
     const arr = (data && data.direcciones) || [];
@@ -332,12 +374,14 @@ window.GDO = window.GDO || {};
        así que la dirección correcta no aparecía. Ahora: primero las de Google que caen en la
        zona de reparto, después las de Georef de la zona (Georef sí tiene la de Morón), y recién
        si no hay nada en la zona, las de Google de otros lados. */
+    // Georef sale AL MISMO TIEMPO que Google y con tope de 2,5 s: es una API pública que a veces tarda o no
+    // contesta, y sin tope dejaba al cliente de la tienda esperando las sugerencias (6-dic-2026).
+    const pGeo = Promise.race([_suggestGeoref(q, max), new Promise((ok) => setTimeout(() => ok([]), 2500))]).catch(() => []);
     let goo = [];
     try { goo = (await suggestGoogle(q)) || []; } catch (e) { goo = []; }
     const locsZona = Object.keys(PARTIDO_DE);
     const gooEnZona = goo.filter((it) => { const t = ' ' + _locNorm(it.label) + ' '; return locsZona.some((l) => t.indexOf(' ' + l + ' ') >= 0); });
-    let geo = [];
-    try { geo = await _suggestGeoref(q, max); } catch (e) { geo = []; }
+    const geo = (await pGeo) || [];
     const titulo = (s) => String(s || '').toLowerCase().replace(/(^|[\s(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
     const geoEnZona = geo.filter((it) => PARTIDOS_REPARTO[_locNorm(it.partido)])
       .map((it) => Object.assign({}, it, { label: titulo(it.label) }));
@@ -659,7 +703,7 @@ window.GDO = window.GDO || {};
 
     const box = document.createElement('div');
     box.className = 'gdo-ac';
-    box.style.cssText = 'position:fixed;z-index:99999;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow:auto;display:none';
+    box.style.cssText = 'position:fixed;z-index:99999;background:#fff;color:#1a1a1a;border:1px solid #ddd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow:auto;display:none';
     document.body.appendChild(box);
 
     let timer = null, lastQ = '', items = [];
@@ -673,6 +717,7 @@ window.GDO = window.GDO || {};
     const render = (list) => {
       items = list;
       if (!list.length) { hide(); return; }
+      input._gdoVio = true; // a este cliente le aparecieron sugerencias: tiene que elegir una
       box.innerHTML = list.map((it, i) =>
         `<div class="gdo-ac-item" data-i="${i}" style="padding:9px 11px;cursor:pointer;font-size:14px;border-top:${i ? '1px solid #f0f0f0' : '0'}">${
           String(it.label).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))
@@ -788,5 +833,64 @@ window.GDO = window.GDO || {};
     return +lat < latVias(+lng) ? m + ' Sur' : '';
   }
 
-  GDO.Geo = { sinEntrega, enZonaDeReparto, geocode, suggest, attachAutocomplete, locatePending, parseLatLng, esLinkCorto };
+  // El aviso para el cliente si ese punto cae donde no vamos; '' si se entrega.
+  function avisoSinEntrega(lat, lng, localidad) {
+    const sur = sinEntrega(lat, lng, localidad);
+    if (!sur) return '';
+    return sur === SIN_CIUDADELA ? 'Por ahora no entregamos en esa parte de Ciudadela (pasando la Autopista del Oeste) 🙏' : 'Por ahora no entregamos en ' + sur + ' (al sur de las vías del tren) 🙏';
+  }
+
+  /* Vigila la dirección mientras el cliente la carga. Si eligió Castelar o Ituzaingó se le avisa que
+     solo vamos al norte de las vías y, si la dirección cae al sur, no se deja enviar el pedido.
+     La dirección se ubica ANTES de tocar "Enviar" (al elegirla o al salir del campo), porque el
+     envío abre WhatsApp y no puede esperar. Si no se puede ubicar, pasa: lo marca el panel.
+     o = { dir: <input>, entre: <input>, loc: () => 'Castelar' }  →  { revisar(sugerencia), msg() } */
+  function vigilarEntrega(o) {
+    let msg = '', turno = 0, pick = null;
+    const caja = document.createElement('div');
+    caja.style.cssText = 'display:none;margin:6px 0 2px;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35';
+    try { o.dir.insertAdjacentElement('afterend', caja); } catch (e) { /* sin lugar: igual se controla al enviar */ }
+    const mostrar = (texto, mal) => {
+      caja.textContent = texto; caja.style.display = texto ? 'block' : 'none';
+      caja.style.background = mal ? '#fdecea' : '#f4f4f4'; caja.style.color = mal ? '#b3261e' : '#555'; caja.style.fontWeight = mal ? '700' : '400';
+    };
+    async function revisar(it) {
+      if (it !== undefined) pick = it;
+      const loc = (o.loc && o.loc()) || '', m = conVias(loc), dir = String(o.dir.value || '').trim();
+      const n = ++turno;
+      msg = '';
+      if (!m) return mostrar('');
+      const info = m === 'Ciudadela' ? 'En Ciudadela por ahora entregamos solo hasta la Autopista del Oeste (del lado de Caseros no).' : 'En ' + m + ' por ahora entregamos solo del lado norte de las vías del tren.';
+      mostrar(info);
+      if (!dir) return;
+      let p = pick && pick.lat != null && pick.direccion && String(pick.direccion).toLowerCase() === dir.toLowerCase() ? pick : null;
+      // Con tope de 8 s: si el mapa no contesta, el pedido pasa igual (lo marca el panel).
+      if (!p) { try { p = await Promise.race([geocode(dir, o.entre ? o.entre.value : '', loc), new Promise((ok) => setTimeout(() => ok(null), 8000))]); } catch (e) { p = null; } }
+      if (n !== turno) return;
+      const aviso = p && p.lat != null ? avisoSinEntrega(p.lat, p.lng != null ? p.lng : p.lon, loc) : '';
+      if (aviso) { msg = aviso; mostrar(msg, true); }
+      else mostrar(info);
+    }
+    o.dir.addEventListener('change', () => revisar());
+    if (o.entre) o.entre.addEventListener('change', () => revisar());
+    return { revisar, msg: () => msg };
+  }
+
+  /* Dirección ELEGIDA de las sugerencias (pedido de Matías 30-nov-2026: no quiere ubicar a mano los
+     pedidos de la pauta). '' si está bien; si no, el mensaje para el cliente. Vale solo si el texto del
+     campo es el de la sugerencia elegida, con coordenadas y con altura. Si el buscador no cargó, o al
+     cliente nunca le apareció ninguna sugerencia (Google caído, barrio cerrado), al segundo intento
+     pasa igual: no se pierde la venta y el pedido se ubica en el panel. */
+  function dirElegida(input, it) {
+    if (!input || !input._gdoAuto) return '';
+    const v = String(input.value || '').trim().toLowerCase();
+    const elegida = it && it.lat != null && String(it.direccion || it.label || '').trim().toLowerCase() === v;
+    if (elegida && /\d/.test(v)) return '';
+    if (elegida) return 'Escribí también la altura (el número) y elegí la sugerencia que aparece abajo.';
+    if (!input._gdoVio && input._gdoIntento) return '';
+    input._gdoIntento = true;
+    return 'Escribí tu dirección (calle y altura), esperá que aparezca la sugerencia abajo y tocala para elegirla.';
+  }
+
+  GDO.Geo = { sinEntrega, avisoSinEntrega, vigilarEntrega, dirElegida, enZonaDeReparto, geocode, suggest, attachAutocomplete, locatePending, parseLatLng, esLinkCorto };
 })();

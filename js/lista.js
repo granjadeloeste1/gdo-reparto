@@ -473,7 +473,9 @@ window.GDO = window.GDO || {};
      En la lista, las milanesas de soja, las hamburguesas veganas y los canelones traen el rubro solo en
      el título de la sección ("RELLENA QUESO AZUL Y MUZARELLA X 4 UNIDADES"): el 17-nov-2026 el local leyó
      "rellena" y armó una milanesa de POLLO rellena para una clienta que había pedido de SOJA.
-     conRubro(): MISMA función que la tienda (vista-minorista, index, suprema, combo) y el bot (src/precios.js).
+     conRubro(): COPIA de la regla de la tienda (gdo-tienda/reglas.js), que es la que manda y la que usa el bot.
+     Si se cambia allá, copiarla acá igual: el bot compara las dos y avisa por Telegram si dan distinto.
+     No cambiarle el encabezado "function conRubro(n, rubro)": por ahí la encuentra el bot.
      Los catálogos de acá siguen con el nombre crudo (EQUIV, métricas); el rubro se agrega al MOSTRAR
      (nombreItem) y al guardar un pedido cargado a mano (renglon). */
   function conRubro(n, rubro) {
