@@ -7,7 +7,7 @@ window.GDO = window.GDO || {};
   const root = () => document.getElementById('app');
   // Versión visible en el pie (subir junto con el CACHE del sw.js en cada deploy)
   // para verificar de un vistazo que la app esté actualizada.
-  const VERSION = 'v170';
+  const VERSION = 'v171';
   GDO.VERSION = VERSION;
   GDO.footHTML = () => `<div class="gdo-foot" style="text-align:center;font-size:10.5px;color:#9a9a9d;padding:16px 10px 26px;opacity:.85;line-height:1.4">Propiedad de Granja del Oeste<sup style="font-size:8px">®</sup> · ${VERSION}</div>`;
 
@@ -24,6 +24,7 @@ window.GDO = window.GDO || {};
       { hash: '#/metricas', ic: '📈', t: 'Métricas' },
       { hash: '#/vendedores', ic: '🏷️', t: 'Vendedores' },
       { hash: '#/promos', ic: '🎁', t: 'Promos y descuentos', st: 'Promos' },
+      { hash: '#/precios', ic: '💲', t: 'Lista de precios', st: 'Precios' },
       { hash: '#/usuarios', ic: '👥', t: 'Usuarios y roles' },
       { hash: '#/vehiculos', ic: '🚚', t: 'Vehículos' },
     ],
@@ -187,6 +188,7 @@ window.GDO = window.GDO || {};
       case '#/produccion': return rol === 'admin' ? V.produccion(c) : V.pedidos(c);
       case '#/club': return (rol === 'admin' || rol === 'cajero') ? V.club(c) : V.pedidos(c);
       case '#/promos': return Store.puedePromos() ? V.promos(c) : V.pedidos(c);
+      case '#/precios': return rol === 'admin' ? V.precios(c) : V.pedidos(c);
       case '#/usuarios': return rol === 'admin' ? V.usuarios(c) : V.pedidos(c);
       case '#/vehiculos': return rol === 'admin' ? V.vehiculos(c) : V.pedidos(c);
       default: return rol === 'admin' ? V.dashboard(c) : V.pedidos(c);
@@ -261,7 +263,7 @@ window.GDO = window.GDO || {};
   function vedada(hash, rol) {
     switch (hash) {
       case '#/metricas': return !(rol === 'admin' || rol === 'vendedor');
-      case '#/panel': case '#/produccion': case '#/usuarios': case '#/vehiculos': case '#/vendedores': case '#/rutas': return rol !== 'admin';
+      case '#/panel': case '#/produccion': case '#/usuarios': case '#/vehiculos': case '#/vendedores': case '#/rutas': case '#/precios': return rol !== 'admin';
       case '#/mis-ventas': return rol !== 'vendedor';
       case '#/clientes': return !Store.puedeVerCRM();
       case '#/club': return !(rol === 'admin' || rol === 'cajero');
@@ -274,7 +276,7 @@ window.GDO = window.GDO || {};
     if (hash.startsWith('#/rutas/')) return rol === 'admin' ? 'Armador de ruta' : 'Carga de pedidos';
     if (hash.startsWith('#/vendedores/')) return rol === 'admin' ? 'Vendedores' : 'Carga de pedidos';
     if (vedada(hash, rol)) hash = '#/pedidos';
-    const map = { '#/panel': 'Tablero', '#/pedidos': rol === 'vendedor' ? 'Carga de pedidos' : 'Pedidos', '#/rutas': 'Rutas', '#/clientes': rol === 'vendedor' ? 'Mis clientes' : 'Clientes', '#/metricas': rol === 'vendedor' ? 'Mis métricas' : 'Métricas', '#/produccion': 'Producción', '#/club': 'GDO Club', '#/promos': 'Promos y descuentos', '#/usuarios': 'Usuarios y roles', '#/vehiculos': 'Vehículos', '#/vendedores': 'Vendedores', '#/mis-ventas': 'Mis ventas' };
+    const map = { '#/panel': 'Tablero', '#/pedidos': rol === 'vendedor' ? 'Carga de pedidos' : 'Pedidos', '#/rutas': 'Rutas', '#/clientes': rol === 'vendedor' ? 'Mis clientes' : 'Clientes', '#/metricas': rol === 'vendedor' ? 'Mis métricas' : 'Métricas', '#/produccion': 'Producción', '#/club': 'GDO Club', '#/promos': 'Promos y descuentos', '#/precios': 'Lista de precios', '#/usuarios': 'Usuarios y roles', '#/vehiculos': 'Vehículos', '#/vendedores': 'Vendedores', '#/mis-ventas': 'Mis ventas' };
     return map[hash] || 'Granja del Oeste';
   }
 

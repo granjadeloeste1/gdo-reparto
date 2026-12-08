@@ -810,3 +810,34 @@ textarea{resize:vertical;min-height:74px}
   .pr-ped,.pr-ped *{max-width:100%}
   .pr-ped{width:auto;box-sizing:border-box}
 }
+
+/* ---------- Lista de precios (js/views/precios.js) ---------- */
+.px-cat.off,.px-tabla.off,.px-row.off .px-nom,.px-row.off .px-precios{opacity:.5}
+.px-ch{cursor:pointer}
+.px-ch h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.px-acc{display:flex;gap:6px;flex:none}
+.px-th{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;background:#111;color:#fff;font-size:13px}
+.px-th .px-cols{color:#c9c9cc;font-size:12px}
+.px-th .btn{color:#fff;border-color:#4a4a4d}
+.px-th .btn:hover{background:#2a2a2d}
+.px-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--gris-cl);flex-wrap:wrap}
+.px-nom{flex:1 1 240px;min-width:0;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.px-nom b{font-size:14px}
+.px-nom:hover b{color:var(--naranja)}
+.px-precios{display:flex;gap:6px;flex-wrap:wrap}
+.px-precios span{display:flex;flex-direction:column;align-items:flex-end;background:var(--gris-cl);border-radius:8px;padding:4px 9px;font-weight:700;font-size:13px;min-width:74px}
+.px-precios i{font-style:normal;font-weight:500;font-size:10.5px;color:var(--gris);white-space:nowrap}
+.px-sw{display:flex;gap:6px;flex-wrap:wrap}
+.px-sw .btn{min-width:92px}
+.px-h4{margin:18px 0 8px;font-size:14px}
+.px-esc{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.px-er{display:grid;grid-template-columns:1.1fr 1.1fr 1fr .9fr;gap:8px;align-items:center}
+.px-er b{font-size:13px}
+.px-res{text-align:right;font-size:14px}
+@media (max-width:560px){
+  .px-er{grid-template-columns:1fr 1fr}
+  .px-sw{width:100%}
+  .px-sw .btn{flex:1;min-width:0}
+  .px-precios{width:100%}
+}
+.px-precios:empty{display:none}

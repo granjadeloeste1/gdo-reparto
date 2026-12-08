@@ -3,15 +3,15 @@
    último (así los cambios publicados aparecen al toque), y si no hay señal usa
    lo guardado. Solo cachea archivos del propio sitio; CDNs/Firebase pasan
    directo (necesitan red). Subí CACHE de versión cuando quieras forzar limpieza. */
-const CACHE = 'gdo-reparto-v218';
+const CACHE = 'gdo-reparto-v219';
 const CORE = [
   './',
   'index.html',
   'css/styles.css',
   'js/config.js',
   'js/firebase.js', 'js/data.js', 'js/notify.js', 'js/ui.js',
-  'js/route.js', 'js/geo.js', 'js/extras.js', 'js/lista.js', 'js/crm.js', 'js/descuentos.js', 'js/referidos.js', 'js/app.js',
-  'js/views/login.js', 'js/views/admin.js', 'js/views/admin-pedido.js', 'js/views/admin-acciones.js', 'js/views/admin-importar.js', 'js/views/admin-usuarios.js', 'js/views/rutas.js', 'js/views/repartidor.js', 'js/views/club.js', 'js/views/clientes.js', 'js/views/metricas.js', 'js/views/produccion.js', 'js/views/descuentos.js', 'js/views/promos.js', 'js/views/vendedores.js',
+  'js/route.js', 'js/geo.js', 'js/extras.js', 'js/lista.js', 'js/precios.js', 'js/crm.js', 'js/descuentos.js', 'js/referidos.js', 'js/app.js',
+  'js/views/login.js', 'js/views/admin.js', 'js/views/admin-pedido.js', 'js/views/admin-acciones.js', 'js/views/admin-importar.js', 'js/views/admin-usuarios.js', 'js/views/rutas.js', 'js/views/repartidor.js', 'js/views/club.js', 'js/views/clientes.js', 'js/views/metricas.js', 'js/views/produccion.js', 'js/views/descuentos.js', 'js/views/promos.js', 'js/views/precios.js', 'js/views/vendedores.js',
   'assets/logo-horizontal-color.svg', 'assets/logo-horizontal-blanco.svg',
   'assets/isotipo-color.svg', 'assets/icon-app.svg',
   'manifest.webmanifest',
