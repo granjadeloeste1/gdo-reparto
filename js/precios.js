@@ -22,7 +22,11 @@
                                         oculta: false, sinStock: false } ] } ] } ] }
    `costo`, cada escalón y `mano` son TEXTO: un número ("3000") o una cuenta ("B/0.75",
    "B+5000", "(E/0.9)/6", "5800*10", "@f22.C" = el escalón C del producto f22). Las letras
-   son las columnas de la misma fila, como en la planilla. */
+   son las columnas de la misma fila, como en la planilla.
+
+   MARGEN DE LA TABLA: cada tabla puede tener `margen: ['40','30','20','']`, un % por columna.
+   El escalón que vale "%" usa ese margen (la misma cuenta que "Margen %": costo ÷ (1 − margen)).
+   Así el margen de toda una línea se cambia en un solo lugar. */
 (function (root) {
   const COLS = ['C', 'D', 'E', 'F'];
 
@@ -88,6 +92,7 @@
   function leerCuenta(expr) {
     const s = String(expr || '').replace(/\s+/g, '');
     if (!s) return { tipo: 'vacio' };
+    if (s === '%') return { tipo: 'tabla' };                 // usa el margen que tiene la tabla en esa columna
     if (/^-?\d+(\.\d+)?$/.test(s)) return { tipo: 'mano', valor: parseFloat(s) };
     let m = s.match(/^B\/(0?\.\d+)$/);
     if (m) return { tipo: 'margen', pct: Math.round((1 - parseFloat(m[1])) * 1000) / 10 };
@@ -98,9 +103,18 @@
   function armarCuenta(c) {
     if (!c || c.tipo === 'vacio') return '';
     if (c.tipo === 'mano') return String(c.valor);
+    if (c.tipo === 'tabla') return '%';
     if (c.tipo === 'margen') { const k = Math.round((1 - c.pct / 100) * 1000) / 1000; if (!(k > 0 && k < 1)) throw new Error('el margen va entre 1 y 99 %'); return 'B/' + k; }
     if (c.tipo === 'suma') return 'B+' + c.valor;
     return String(c.cuenta || '');
+  }
+
+  // El margen (%) que la tabla tiene cargado en la columna i, o null si no tiene.
+  function margenTabla(t, i) {
+    const tx = String(((t && t.margen) || [])[i] == null ? '' : t.margen[i]).trim();
+    if (!tx) return null;
+    const n = parseFloat(tx);
+    return isFinite(n) ? n : null;
   }
 
   /* ---------- Precios de cada producto ---------- */
@@ -109,9 +123,15 @@
   }
   // Devuelve { id: { B, C, D, E, F, H, errores: {col: 'motivo'} } } con los valores calculados (número o '').
   function calcularLista(lista) {
-    const porId = {}, out = {}, enCurso = {};
-    cadaFila(lista, (f) => { porId[f.id] = f; });
-    const texto = (f, col) => (col === 'B' ? f.costo : col === 'H' ? f.mano : (f.esc || [])[COLS.indexOf(col)]) || '';
+    const porId = {}, tablaDe = {}, out = {}, enCurso = {};
+    cadaFila(lista, (f, t) => { porId[f.id] = f; tablaDe[f.id] = t; });
+    const texto = (f, col) => {
+      const tx = (col === 'B' ? f.costo : col === 'H' ? f.mano : (f.esc || [])[COLS.indexOf(col)]) || '';
+      if (String(tx).trim() !== '%') return tx;
+      const pct = margenTabla(tablaDe[f.id], COLS.indexOf(col));
+      if (pct == null) throw new Error('la tabla no tiene margen en esa columna');
+      return armarCuenta({ tipo: 'margen', pct: pct });
+    };
     function valor(id, col) {
       const f = porId[id];
       if (!f) throw new Error('no existe el producto ' + id);
@@ -119,10 +139,10 @@
       if (col in o) return o[col];
       const k = id + '.' + col;
       if (enCurso[k]) throw new Error('la cuenta se llama a sí misma');
-      const tx = String(texto(f, col)).trim();
-      if (!tx) return (o[col] = '');
+      if (!String((col === 'B' ? f.costo : col === 'H' ? f.mano : (f.esc || [])[COLS.indexOf(col)]) || '').trim()) return (o[col] = '');
       enCurso[k] = true;
       try {
+        const tx = String(texto(f, col)).trim();
         // Si la celda de la que depende no cierra, esta tampoco (no se la toma como cero).
         const dep = (i2, c2) => { const x = valor(i2, c2); if (out[i2].errores[c2]) throw new Error('depende de una cuenta que no cierra'); return x; };
         o[col] = calcular(tx, (letra) => dep(id, letra), (x) => { const m = x.match(/^@(.+)\.([A-H])$/); return dep(m[1], m[2]); });
@@ -362,6 +382,10 @@
     if (!lista || !Array.isArray(lista.cats)) return ['La lista está vacía o rota'];
     lista.cats.forEach((c) => {
       if (!String(c.titulo || '').trim()) prob.push('Hay una categoría sin nombre');
+      (c.tablas || []).forEach((t) => [0, 1, 2, 3].forEach((i) => {
+        const tx = String((t.margen || [])[i] == null ? '' : t.margen[i]).trim(), p = margenTabla(t, i);
+        if (tx && !(p >= 1 && p <= 99)) prob.push((t.a || c.titulo) + ': el margen va entre 1 y 99 %');
+      }));
       (c.tablas || []).forEach((t) => (t.filas || []).forEach((f) => {
         const n = String(f.nombre || '').trim();
         if (!n) prob.push('Hay un producto sin nombre en ' + c.titulo);
@@ -411,7 +435,7 @@
     return dif;
   }
 
-  const api = { COLS, calcular, normalizar, leerCuenta, armarCuenta, cadaFila, calcularLista, filasHoja, feedMayorista, feedMinorista, minoristaPorProducto, mayoristaPorProducto, validar, usadoPor, compararMayorista, compararMinorista, roundPrice };
+  const api = { COLS, margenTabla, calcular, normalizar, leerCuenta, armarCuenta, cadaFila, calcularLista, filasHoja, feedMayorista, feedMinorista, minoristaPorProducto, mayoristaPorProducto, validar, usadoPor, compararMayorista, compararMinorista, roundPrice };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) { root.GDO = root.GDO || {}; root.GDO.Precios = api; }
 })(typeof window !== 'undefined' ? window : null);

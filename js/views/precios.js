@@ -7,15 +7,17 @@
    `meta/lista_precios_anterior`.
 
    ETAPA 1 (dic-2026): las páginas de pedido y el bot TODAVÍA leen la planilla. Lo que se
-   cambia acá no llega al cliente hasta el cambio de la etapa 2. El botón "Comparar con la
-   planilla" dice si las dos listas publican exactamente lo mismo. */
+   cambia acá no llega al cliente hasta el cambio de la etapa 2.
+
+   MARGEN POR LÍNEA: arriba de cada cantidad de una tabla va el % de margen de esa columna
+   (`tabla.margen`). Los productos cuyo escalón vale "%" lo siguen: se cambia el número y se
+   mueve toda la línea. Un producto puede salirse con su propio margen, precio fijo o cuenta. */
 window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
 (function () {
   const { esc, toast, modal, confirmDlg } = GDO.UI;
   const P = GDO.Precios;
   const db = () => (GDO.FB && GDO.FB.enabled && GDO.FB.db) ? GDO.FB.db : null;
   const DOC = 'lista_precios';
-  const PLANILLA = 'https://script.google.com/macros/s/AKfycbwH6JW35BRYcBk958OEr4sEvfVIfzgqzQeGwvz63xZYgukwxik8EsIego4d9O456bHURg/exec';
   const plata = (n) => (typeof n === 'number' && n) ? '$' + Math.round(n).toLocaleString('es-AR') : '—';
   const numTxt = (n) => (typeof n === 'number') ? String(Math.round(n * 100) / 100).replace('.', ',') : '';
 
@@ -26,19 +28,16 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     cont = c;
     c.innerHTML = `
       <div class="section-title"><h2>Lista de precios</h2></div>
-      <div class="note">Acá se cargan los productos, los costos y los precios. <b>Por ahora la página de pedidos y el
-        bot siguen leyendo la planilla</b>: lo que cambies acá todavía no lo ve el cliente. Con
-        <b>Comparar con la planilla</b> se revisa que las dos publiquen lo mismo.</div>
+      <div class="note">Acá se cargan las categorías, los productos, los costos y los precios. En cada tabla, arriba de
+        cada cantidad, va el <b>% de margen</b> de esa columna: se cambia ahí y se mueve toda la línea.
+        <b>Por ahora la página de pedidos y el bot siguen leyendo la planilla</b>: lo que cambies acá todavía no lo ve el cliente.</div>
       <div class="toolbar">
         <input type="search" id="px-q" placeholder="Buscar producto…" value="${esc(busca)}"/>
         <div class="spacer"></div>
-        <button class="btn btn-ghost" id="px-cmp">Comparar con la planilla</button>
         <button class="btn btn-primary" id="px-cat">+ Categoría</button>
       </div>
-      <div id="px-cmp-out"></div>
       <div id="px-body"><div class="empty">Cargando…</div></div>`;
     c.querySelector('#px-q').oninput = (e) => { busca = e.target.value; dibujar(); };
-    c.querySelector('#px-cmp').onclick = comparar;
     c.querySelector('#px-cat').onclick = () => lista && catModal(null);
     cargar();
   };
@@ -125,11 +124,12 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         return `<div class="px-tabla ${t.oculta ? 'off' : ''}">
           <div class="px-th">
             <b>${esc(t.a || 'Tabla')}</b>
-            <span class="px-cols">${t.cols.filter((x) => String(x).trim()).map((x) => esc(String(x).trim())).join(' · ')}</span>
             <span class="spacer"></span>
             <button class="btn btn-ghost btn-sm" data-tab-ed="${esc(t.id)}">✎ Tabla</button>
             <button class="btn btn-ghost btn-sm" data-nuevo="${esc(t.id)}">+ Producto</button>
           </div>
+          <div class="px-mgs"><span class="px-mgt">Margen sobre el costo</span>${t.cols.map((x, i) => String(x).trim() ? `<label class="px-mg"><i>${esc(String(x).trim())}</i>
+            <span><input data-mg="${esc(t.id)}" data-i="${i}" inputmode="decimal" placeholder="—" value="${esc(numTxt(P.margenTabla(t, i)))}"/> %</span></label>` : '').join('')}</div>
           ${filas.map((f) => filaHTML(f, t, may[f.id] || [], min[f.id] || [], val[f.id] || {})).join('') || '<div class="empty" style="padding:14px">Sin productos.</div>'}
         </div>`;
       }).join('');
@@ -158,6 +158,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     on('[data-tab-ed]', (b) => tablaModal(tabla(b.dataset.tabEd).t, tabla(b.dataset.tabEd).c));
     on('[data-tab-nueva]', (b) => tablaModal(null, cat(b.dataset.tabNueva)));
     on('[data-nuevo]', (b) => prodModal(null, tabla(b.dataset.nuevo).t));
+    body.querySelectorAll('[data-mg]').forEach((inp) => { inp.onchange = () => margenLinea(tabla(inp.dataset.mg).t, +inp.dataset.i, inp); });
     on('[data-ed]', (b) => { const x = fila(b.dataset.ed); prodModal(x.f, x.t); });
     on('[data-sw]', (b) => {
       const f = fila(b.dataset.id).f, k = b.dataset.sw;
@@ -189,6 +190,38 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   const nuevoId = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   function mover(arr, x, d) { const i = arr.indexOf(x), j = i + d; if (i < 0 || j < 0 || j >= arr.length) return false; arr[i] = arr[j]; arr[j] = x; return true; }
 
+  /* ---------- Margen de toda una línea (una columna de una tabla) ---------- */
+  function margenLinea(t, i, inp) {
+    const lab = String(t.cols[i] || '').trim(), antes = P.margenTabla(t, i);
+    const tx = P.normalizar(String(inp.value).replace('%', ''));
+    inp.value = numTxt(antes);                       // hasta que se confirme, sigue mostrando el que está guardado
+    const tipo = (f) => P.leerCuenta(f.esc[i]).tipo;
+    const poner = (v) => { t.margen = [0, 1, 2, 3].map((k) => (k === i ? v : String((t.margen || [])[k] == null ? '' : t.margen[k]))); };
+    if (!tx) {
+      if (antes == null) return;
+      confirmDlg('¿Sacar el margen de “' + lab + '” en ' + t.a + '? Los precios no cambian: cada producto queda con ese ' + numTxt(antes) + ' % como margen propio.', () => {
+        t.filas.forEach((f) => { if (tipo(f) === 'tabla') f.esc[i] = P.armarCuenta({ tipo: 'margen', pct: antes }); });
+        poner(''); guardar(t.a + ' · ' + lab + ': sin margen de línea');
+      }, 'Sacar el margen');
+      return;
+    }
+    const n = parseFloat(tx);
+    if (!(n >= 1 && n <= 99)) { toast('El margen va entre 1 y 99 %', 'err'); return; }
+    if (n === antes) return;
+    // Lo siguen los productos con costo que hoy tienen margen, costo + $ o precio fijo. No se tocan:
+    // los que no se venden en esa cantidad, los que no tienen costo y los de cuenta especial.
+    const conCosto = (f) => !!String(f.costo || '').trim();
+    const van = t.filas.filter((f) => conCosto(f) && ['tabla', 'margen', 'suma', 'mano'].indexOf(tipo(f)) >= 0);
+    const esp = t.filas.filter((f) => tipo(f) === 'especial').length;
+    const sinCosto = t.filas.filter((f) => !conCosto(f) && tipo(f) !== 'vacio' && tipo(f) !== 'especial').length;
+    confirmDlg('Margen de ' + numTxt(n) + ' % en “' + lab + '” para ' + t.a + ': se recalcula el precio de ' + van.length + ' producto' + (van.length === 1 ? '' : 's') + '.'
+      + (esp ? ' ' + esp + ' con cuenta especial no se toca' + (esp === 1 ? '' : 'n') + '.' : '')
+      + (sinCosto ? ' ' + sinCosto + ' sin costo cargado no se toca' + (sinCosto === 1 ? '' : 'n') + '.' : ''), () => {
+      van.forEach((f) => { f.esc[i] = '%'; });
+      poner(String(n)); guardar(t.a + ' · ' + lab + ': margen ' + numTxt(n) + ' % ✓');
+    }, 'Aplicar', 'btn-primary');
+  }
+
   /* ---------- Producto ---------- */
   const TIPOS = [['vacio', 'Sin precio'], ['margen', 'Margen %'], ['suma', 'Costo + $'], ['mano', 'Precio fijo'], ['especial', 'Cuenta especial']];
   // Texto de la cuenta, con el nombre del producto en vez de su código interno.
@@ -200,7 +233,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     if (nuevo) {
       // Arranca con los mismos márgenes que el último producto de la tabla (los precios fijos, vacíos).
       const ult = t.filas[t.filas.length - 1];
-      f = { id: nuevoId('p'), nombre: '', costo: '', esc: [0, 1, 2, 3].map((i) => { const k = ult ? P.leerCuenta(ult.esc[i]) : { tipo: 'vacio' }; return (k.tipo === 'margen' || k.tipo === 'suma') ? ult.esc[i] : ''; }), min: false, mano: '', pres: '', desc: '', oculta: false, sinStock: false };
+      f = { id: nuevoId('p'), nombre: '', costo: '', esc: [0, 1, 2, 3].map((i) => { if (P.margenTabla(t, i) != null) return '%'; const k = ult ? P.leerCuenta(ult.esc[i]) : { tipo: 'vacio' }; return (k.tipo === 'margen' || k.tipo === 'suma') ? ult.esc[i] : ''; }), min: false, mano: '', pres: '', desc: '', oculta: false, sinStock: false };
     }
     const ini = f.esc.map((e) => P.leerCuenta(e));
     const valIni = (k) => k.tipo === 'margen' ? numTxt(k.pct) : (k.tipo === 'suma' || k.tipo === 'mano') ? numTxt(k.valor) : k.tipo === 'especial' ? k.cuenta : '';
@@ -218,7 +251,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         <div class="px-esc">${[0, 1, 2, 3].map((i) => `
           <div class="px-er" ${(!String(t.cols[i] || '').trim() && ini[i].tipo === 'vacio') ? 'style="display:none"' : ''}>
             <b>${esc(String(t.cols[i] || '').trim() || 'Columna ' + (i + 1))}</b>
-            <select data-tipo="${i}">${TIPOS.map((x) => `<option value="${x[0]}" ${ini[i].tipo === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
+            <select data-tipo="${i}">${TIPOS.concat((P.margenTabla(t, i) != null || ini[i].tipo === 'tabla') ? [['tabla', 'Margen de la línea' + (P.margenTabla(t, i) != null ? ' (' + numTxt(P.margenTabla(t, i)) + ' %)' : '')]] : []).map((x) => `<option value="${x[0]}" ${ini[i].tipo === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
             <input data-val="${i}" value="${esc(valIni(ini[i]))}" ${ini[i].tipo === 'especial' ? '' : 'inputmode="decimal"'}/>
             <span class="px-res" data-res="${i}"></span>
           </div>`).join('')}</div>
@@ -248,6 +281,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             const tipo = m.querySelector(`[data-tipo="${i}"]`).value, tx = m.querySelector(`[data-val="${i}"]`).value.trim();
             if (tipo === ini[i].tipo && tx === valIni(ini[i])) return f.esc[i];
             if (tipo === 'vacio') return '';
+            if (tipo === 'tabla') return '%';
             if (tipo === 'especial') return P.normalizar(tx);
             const n = parseFloat(P.normalizar(tx));
             if (!isFinite(n)) throw new Error('Falta el número en ' + (String(t.cols[i] || '').trim() || 'la columna ' + (i + 1)));
@@ -270,7 +304,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           $('#pp-costo-h').innerHTML = v.errores.B ? '<span style="color:var(--rojo)">' + esc(v.errores.B) + '</span>' : (P.leerCuenta(g.costo).tipo === 'especial' ? 'Cuenta: ' + esc(cuentaLegible(g.costo)) + ' = <b>' + plata(v.B) + '</b>' : '');
           [0, 1, 2, 3].forEach((i) => {
             const col = P.COLS[i], el = m.querySelector(`[data-res="${i}"]`), tipo = m.querySelector(`[data-tipo="${i}"]`).value;
-            m.querySelector(`[data-val="${i}"]`).style.visibility = tipo === 'vacio' ? 'hidden' : '';
+            m.querySelector(`[data-val="${i}"]`).style.visibility = (tipo === 'vacio' || tipo === 'tabla') ? 'hidden' : '';
             el.innerHTML = v.errores[col] ? '<span style="color:var(--rojo)">' + esc(v.errores[col]) + '</span>' : (may[i] ? '<b>' + plata(may[i]) + '</b>' : '—');
             el.title = tipo === 'especial' ? cuentaLegible(g.esc[i]) : '';
           });
@@ -373,21 +407,5 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         }
       },
     });
-  }
-
-  /* ---------- Comparar con la planilla ---------- */
-  function comparar() {
-    const out = cont.querySelector('#px-cmp-out'), btn = cont.querySelector('#px-cmp');
-    if (!lista) return;
-    btn.disabled = true; out.innerHTML = '<div class="note">Leyendo la planilla…</div>';
-    const leer = (q) => fetch(PLANILLA + q + (q ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }).then((r) => r.json());
-    Promise.all([leer(''), leer('?lista=minorista')]).then((r) => {
-      const dif = P.compararMayorista(P.feedMayorista(lista), r[0]).map((d) => 'Mayorista · ' + d)
-        .concat(P.compararMinorista(P.feedMinorista(lista), r[1].productos).map((d) => 'Minorista · ' + d));
-      out.innerHTML = dif.length
-        ? `<div class="note" style="background:#fde4e4;border-color:#f3b4b4;color:#8a1c1c"><b>${dif.length} diferencia${dif.length === 1 ? '' : 's'} con la planilla</b> (la planilla tarda hasta 10 minutos en mostrar un cambio):<ul style="margin:8px 0 0 18px">${dif.slice(0, 60).map((d) => '<li>' + esc(d) + '</li>').join('')}</ul>${dif.length > 60 ? '<div>…y ' + (dif.length - 60) + ' más.</div>' : ''}</div>`
-        : '<div class="note" style="background:#e3f5ea;border-color:#b5dfc5;color:#1d7a44"><b>Idéntica ✓</b> Rutas y la planilla publican los mismos productos y los mismos precios, mayorista y minorista.</div>';
-    }).catch(() => { out.innerHTML = '<div class="note">No se pudo leer la planilla. Probá de nuevo en un rato.</div>'; })
-      .then(() => { btn.disabled = false; });
   }
 })();

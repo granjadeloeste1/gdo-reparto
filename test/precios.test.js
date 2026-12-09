@@ -127,3 +127,24 @@ test('no se puede borrar un producto del que depende el precio de otro', () => {
   assert.deepStrictEqual(P.usadoPor(ejemplo(), 'b1'), ['BONDIOLA PIEZA ENTERA']);
   assert.deepStrictEqual(P.usadoPor(ejemplo(), 'a1'), []);
 });
+
+test('margen de la tabla: un % por columna mueve toda la línea; cada categoría el suyo', () => {
+  const l = ejemplo();
+  l.cats[0].tablas[0].margen = ['20', '30', '40', ''];
+  l.cats[0].tablas[0].filas[3].esc = ['%', '%', '%', ''];        // PECHUGA, costo 4000
+  l.cats[1].tablas[0].margen = ['', '', '50', ''];
+  l.cats[1].tablas[0].filas[0].esc[2] = '%';                     // MILANESA, costo 5000
+  const v = P.calcularLista(l);
+  assert.deepStrictEqual([v.a4.C, Math.round(v.a4.D), Math.round(v.a4.E)], [5000, 5714, 6667]);
+  assert.strictEqual(v.e1.E, 10000);
+  assert.deepStrictEqual([v.a1.C, v.a1.E], [3750, 4000], 'el que tiene su propia cuenta no se mueve');
+  assert.deepStrictEqual(P.validar(l), []);
+  l.cats[0].tablas[0].margen[0] = '25';
+  assert.strictEqual(Math.round(P.calcularLista(l).a4.C), 5333, 'cambia el margen de la tabla y cambia el precio');
+  assert.strictEqual(P.leerCuenta('%').tipo, 'tabla');
+  assert.strictEqual(P.armarCuenta({ tipo: 'tabla' }), '%');
+  l.cats[0].tablas[0].margen[0] = '';
+  assert.ok(P.validar(l).some((x) => /PECHUGA/.test(x)), 'sin margen en la tabla, el producto que lo usa no deja guardar');
+  l.cats[0].tablas[0].margen[0] = '120';
+  assert.ok(P.validar(l).some((x) => /entre 1 y 99/.test(x)));
+});
