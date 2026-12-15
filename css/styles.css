@@ -261,6 +261,14 @@ textarea{resize:vertical;min-height:74px}
 .route-pill .meta b{font-size:17px;display:block;font-family:var(--slab)}
 .dstop{background:#fff;border:1px solid var(--gris-bd);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--sombra)}
 .dstop.done{opacity:.62}
+/* Cartel de pago del chofer (pagado / efectivo / transferencia sin confirmar) */
+.pago-box{margin:10px 0 4px;padding:10px 12px;border-radius:12px;border:2px solid;line-height:1.25}
+.pago-box .t{font-weight:800;font-size:17px;letter-spacing:.2px}
+.pago-box .s{font-size:12.5px;margin-top:2px;opacity:.9}
+.pago-box.pagado{background:#e8f7ec;border-color:#1e9e4a;color:#116b31}
+.pago-box.efectivo{background:#fff4e6;border-color:#F58220;color:#9a4a00}
+.pago-box.transf{background:#fdeaea;border-color:#E53935;color:#a11d1a}
+.pago-box.sindato{background:#f3f3f4;border-color:#c9c9cc;color:#555}
 .dstop .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .dstop .seq{width:30px;height:30px;border-radius:50%;background:var(--negro);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .dstop.cur{border-color:var(--naranja);border-width:2px;box-shadow:0 0 0 3px #f5822022}

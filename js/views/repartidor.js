@@ -342,6 +342,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           <div class="hd"><div style="display:flex;gap:10px"><div class="seq">${i + 1}</div>
             <div><div class="cli">${esc(p.cliente)}</div><div class="dir">${esc(p.direccion)}${p.localidad ? ', ' + esc(p.localidad) : ''}${p.entrecalles ? ' · ' + esc(p.entrecalles) : ''}</div>${GDO.timbreTxt(p) ? '<div class="dir"><b>🔔 ' + esc(GDO.timbreTxt(p)) + '</b></div>' : ''}</div></div>
             ${badge}</div>
+          ${GDO.UI.pagoBox(p)}
           <div class="eta">${done ? '' : '⏱ Llegada estimada ' + fmtHora(etaMostrar(p)) + ' · '}${esc((p.items||[]).map((x)=>x.cantidad+'× '+x.producto).join(', '))}</div>
           ${p.especificaciones ? `<div class="spec">📌 ${esc(GDO.UI.specSegura(p))}</div>` : ''}
           ${p.puntos > 0 ? `<div class="spec">⭐ ${p.puntosAcreditados ? 'Puntos GDO acreditados (' + fmtN(p.puntos) + ')' : fmtN(p.puntos) + ' Puntos GDO al entregar'}</div>` : ''}

@@ -214,6 +214,31 @@ window.GDO = window.GDO || {};
     return s.replace(/(✅\s*)?PAGAD[OA]\s+ONLINE/gi, '⚠️ PAGO SIN VERIFICAR');
   }
 
+  /* Cartel de pago para el chofer (pedido de Matías, 15-dic-2026): que vea sin
+     preguntar si el cliente ya pagó o cómo paga. `pagado: true` lo pone SOLO el bot
+     (👍 al comprobante en el grupo de pagos, o el cobro online); la tienda no puede
+     escribirlo (firestore.rules). La forma de pago sale de `formaPago` (la elige el
+     cliente en la página o se la contesta al bot cuando le manda el ticket). */
+  function pagoInfo(p) {
+    if (!p) return null;
+    const total = Number(p.totalEstimado) || 0;
+    const monto = total > 0 ? ' $' + Math.round(total).toLocaleString('es-AR') : '';
+    if (p.pagado === true) {
+      const medio = (p.pagoOnline && p.pagoOnline.medio) ? 'online' : (p.pago && p.pago.medio) || '';
+      return { cls: 'pagado', txt: '✅ PAGADO', sub: (medio ? 'Pagó por ' + medio + '. ' : '') + 'No hay que cobrarle.' };
+    }
+    const f = String(p.formaPago || '').toLowerCase();
+    if (/transfer/.test(f)) return { cls: 'transf', txt: '💳 TRANSFERENCIA · SIN CONFIRMAR', sub: 'Todavía no figura pagado. Si no transfirió, cobrar' + monto + '.' };
+    if (/efectivo/.test(f)) return { cls: 'efectivo', txt: '💵 COBRAR EN EFECTIVO' + monto, sub: 'Paga en efectivo al recibir.' };
+    if (/qr|mercado/.test(f)) return { cls: 'transf', txt: '📱 PAGA CON QR' + monto, sub: 'Cobrar con QR al entregar.' };
+    return { cls: 'sindato', txt: '❔ FORMA DE PAGO SIN DATO', sub: monto ? 'Total' + monto + '.' : '' };
+  }
+  function pagoBox(p) {
+    const i = pagoInfo(p);
+    if (!i) return '';
+    return `<div class="pago-box ${i.cls}"><div class="t">${esc(i.txt)}</div>${i.sub ? `<div class="s">${esc(i.sub)}</div>` : ''}</div>`;
+  }
+
   /* Los precios de un pedido web los manda el navegador del cliente. Esto avisa
      (no bloquea) cuando un pedido PENDIENTE de la tienda trae un precio muy por
      debajo de la lista, o un total que no alcanza ni al 60 % de lo que vale por
@@ -278,7 +303,7 @@ window.GDO = window.GDO || {};
     }; });
   }
 
-  GDO.UI = { esc, h, toast, avisoRepetidos, specSegura, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
+  GDO.UI = { esc, h, toast, avisoRepetidos, specSegura, pagoInfo, pagoBox, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
     ESTADO_CHIP, ROL_CHIP, estadoChip, esRetiro, modalidadDe, modalidadChip, MODALIDAD_CHIP, MODALIDAD_T, tipoDe, TIPOS, TIPO_T, TIPO_IC, TIPO_CHIP, fechaEfectiva,
     vendedorDe, vendedorIdDe, vendedorChip, linkVendedor, deVendedor, vendedorForzado, vendedoresLista, selectVendedor };
 })();
