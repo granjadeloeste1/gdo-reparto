@@ -221,17 +221,21 @@ window.GDO = window.GDO || {};
      cliente en la página o se la contesta al bot cuando le manda el ticket). */
   function pagoInfo(p) {
     if (!p) return null;
-    const total = Number(p.totalEstimado) || 0;
+    // Se cobra el total del TICKET que le mandamos al cliente (lo anota el bot al leer la foto del grupo TICKET
+    // CLIENTE). Mientras no haya ticket, el estimado del pedido (pedido de Matías, 16-dic-2026).
+    const ticket = Number(p.totalTicket) || 0;
+    const total = ticket > 0 ? ticket : (Number(p.totalEstimado) || 0);
     const monto = total > 0 ? ' $' + Math.round(total).toLocaleString('es-AR') : '';
+    const deDonde = ticket > 0 ? ' Monto del ticket' + (p.ticketNro ? ' N° ' + p.ticketNro : '') + '.' : (total > 0 ? ' Monto estimado (todavía sin ticket).' : '');
     if (p.pagado === true) {
       const medio = (p.pagoOnline && p.pagoOnline.medio) ? 'online' : (p.pago && p.pago.medio) || '';
       return { cls: 'pagado', txt: '✅ PAGADO', sub: (medio ? 'Pagó por ' + medio + '. ' : '') + 'No hay que cobrarle.' };
     }
     const f = String(p.formaPago || '').toLowerCase();
-    if (/transfer/.test(f)) return { cls: 'transf', txt: '💳 TRANSFERENCIA · SIN CONFIRMAR', sub: 'Todavía no figura pagado. Si no transfirió, cobrar' + monto + '.' };
-    if (/efectivo/.test(f)) return { cls: 'efectivo', txt: '💵 COBRAR EN EFECTIVO' + monto, sub: 'Paga en efectivo al recibir.' };
-    if (/qr|mercado/.test(f)) return { cls: 'transf', txt: '📱 PAGA CON QR' + monto, sub: 'Cobrar con QR al entregar.' };
-    return { cls: 'sindato', txt: '❔ FORMA DE PAGO SIN DATO', sub: monto ? 'Total' + monto + '.' : '' };
+    if (/transfer/.test(f)) return { cls: 'transf', txt: '💳 TRANSFERENCIA · SIN CONFIRMAR', sub: 'Todavía no figura pagado. Si no transfirió, cobrar' + monto + '.' + deDonde };
+    if (/efectivo/.test(f)) return { cls: 'efectivo', txt: '💵 COBRAR EN EFECTIVO' + monto, sub: 'Paga en efectivo al recibir.' + deDonde };
+    if (/qr|mercado/.test(f)) return { cls: 'transf', txt: '📱 PAGA CON QR' + monto, sub: 'Cobrar con QR al entregar.' + deDonde };
+    return { cls: 'sindato', txt: '❔ FORMA DE PAGO SIN DATO', sub: monto ? 'Total' + monto + '.' + deDonde : '' };
   }
   function pagoBox(p) {
     const i = pagoInfo(p);

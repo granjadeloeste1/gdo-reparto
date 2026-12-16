@@ -38,3 +38,12 @@ test('el cartel escapa el texto y lleva la clase de color', () => {
   assert.match(h, /class="pago-box pagado"/);
   assert.match(h, /PAGADO/);
 });
+
+test('con ticket: se cobra el total del ticket, no el estimado (Venta 20444: $113.644)', () => {
+  const i = info({ formaPago: 'Efectivo al momento de la entrega', totalEstimado: 108000, totalTicket: 113644, ticketNro: '20444' });
+  assert.match(i.txt, /COBRAR EN EFECTIVO \$113\.644/);
+  assert.match(i.sub, /ticket N° 20444/);
+  const t = info({ formaPago: 'Transferencia previo a la entrega', totalEstimado: 108000, totalTicket: 113644 });
+  assert.match(t.sub, /\$113\.644/);
+  assert.match(info({ formaPago: 'Efectivo', totalEstimado: 108000 }).sub, /estimado/);
+});
