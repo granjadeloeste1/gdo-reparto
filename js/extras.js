@@ -28,6 +28,8 @@ window.GDO = window.GDO || {};
     d = d.replace(/^0/, '');
     // si quedó un 15 al principio del abonado lo sacamos
     d = d.replace(/^15/, '');
+    // "11 15 5004-8583": el 15 después de la característica de Buenos Aires también sobra.
+    if (/^1115\d{8}$/.test(d)) d = '11' + d.slice(4);
     return '549' + d;
   }
 
@@ -97,7 +99,13 @@ window.GDO = window.GDO || {};
     return 'https://lista.granjadeloeste.com/seguir.html?p=' + encodeURIComponent(pedidoId);
   }
 
-  GDO.Wpp = { tel: telWpp, tieneTel, link: linkWpp, msg, seguimientoUrl, esMovil };
+  // Link para LLAMAR al cliente desde el celular del chofer (abre el marcador con el número).
+  function linkLlamar(tel) {
+    const t = telWpp(tel);
+    return t ? 'tel:+' + t : '';
+  }
+
+  GDO.Wpp = { tel: telWpp, tieneTel, link: linkWpp, llamar: linkLlamar, msg, seguimientoUrl, esMovil };
 
   /* ---------------- Compresión de imagen ---------------- */
   // Toma un File (foto de la cámara) y devuelve un dataURL JPEG reducido.

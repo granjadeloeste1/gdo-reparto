@@ -366,6 +366,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           ${p.puntos > 0 ? `<div class="spec">⭐ ${p.puntosAcreditados ? 'Puntos GDO acreditados (' + fmtN(p.puntos) + ')' : fmtN(p.puntos) + ' Puntos GDO al entregar'}</div>` : ''}
           ${aceptada && ruta.estado !== 'finalizada' && !done ? `<div class="acts">
               <a class="btn btn-dark full" data-nav="${esc(p.id)}" href="${(p.direccion || p.lat != null) ? Route.navStop(p) : '#'}" target="_blank"${!(p.direccion || p.lat != null) ? ' style="opacity:.5;pointer-events:none"' : ''}>🧭 Navegar a esta parada</a>
+              ${GDO.Wpp && GDO.Wpp.tieneTel(p.telefono) ? `<a class="btn btn-dark full" data-llamar="${esc(p.id)}" href="${GDO.Wpp.llamar(p.telefono)}">📞 Llamar a ${esc((p.cliente || 'el cliente').trim().split(/\s+/)[0])}</a>` : ''}
               ${avisoCercaHTML(p)}
               <button class="btn btn-verde" data-ok="${esc(p.id)}">✓ Entregado</button>
               <button class="btn btn-rojo" data-no="${esc(p.id)}">✕ No entregado</button>
