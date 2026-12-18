@@ -248,7 +248,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       const caja = (fondo, borde, color, html) => `<div class="full" style="grid-column:1/-1;background:${fondo};border:1px solid ${borde};color:${color};border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.35">${html}</div>`;
       const manual = `<a class="btn btn-verde full" data-cerca-manual="${esc(p.id)}" href="${GDO.Wpp.link(p.telefono, textoCerca(p))}" target="_blank">💬 Mandarlo yo por WhatsApp</a>`;
       if (!a || !a.estado) return `<button class="btn btn-verde full" data-cerca="${esc(p.id)}">💬 Avisar al cliente (está por llegar)</button>`;
-      if (a.estado === 'enviado') return caja('#e3f5ea', '#9ad9b4', '#1d7a44', `✅ <b>Aviso enviado</b> desde Granja del Oeste${a.enviado ? ' a las ' + horaDe(a.enviado) : ''}. Si el cliente contesta, te llega a Logística. Para escribirle, usá el botón 💬 Enviar WhatsApp.`);
+      if (a.estado === 'enviado') return caja('#e3f5ea', '#9ad9b4', '#1d7a44', `✅ <b>Aviso enviado</b> desde Granja del Oeste${a.enviado ? ' a las ' + horaDe(a.enviado) : ''}. Si el cliente contesta, te llega a Logística. Para llamarlo o escribirle, usá el botón 📞 de WhatsApp.`);
       if (a.estado === 'manual') return caja('#e3f5ea', '#9ad9b4', '#1d7a44', '✅ Aviso mandado desde tu WhatsApp.') + manual;
       const esperando = (a.estado === 'pendiente' || a.estado === 'enviando') && Date.now() - (a.ts || 0) < AVISO_ESPERA_MS;
       if (esperando) return caja('#fff6e5', '#f5c77a', '#8a5a00', '⏳ Mandando el aviso desde Granja del Oeste…');
@@ -366,7 +366,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           ${p.puntos > 0 ? `<div class="spec">⭐ ${p.puntosAcreditados ? 'Puntos GDO acreditados (' + fmtN(p.puntos) + ')' : fmtN(p.puntos) + ' Puntos GDO al entregar'}</div>` : ''}
           ${aceptada && ruta.estado !== 'finalizada' && !done ? `<div class="acts">
               <a class="btn btn-dark full" data-nav="${esc(p.id)}" href="${(p.direccion || p.lat != null) ? Route.navStop(p) : '#'}" target="_blank"${!(p.direccion || p.lat != null) ? ' style="opacity:.5;pointer-events:none"' : ''}>🧭 Navegar a esta parada</a>
-              ${GDO.Wpp && GDO.Wpp.tieneTel(p.telefono) ? `<a class="btn btn-dark full" data-escribir="${esc(p.id)}" href="${GDO.Wpp.escribir(p)}" target="_blank">💬 Enviar WhatsApp a ${esc((p.cliente || 'el cliente').trim().split(/\s+/)[0])}</a>` : ''}
+              ${GDO.Wpp && GDO.Wpp.tieneTel(p.telefono) ? `<a class="btn btn-dark full" data-escribir="${esc(p.id)}" href="${GDO.Wpp.escribir(p)}" target="_blank">📞 Llamar o escribir por WhatsApp a ${esc((p.cliente || 'el cliente').trim().split(/\s+/)[0])}</a>` : ''}
               ${avisoCercaHTML(p)}
               <button class="btn btn-verde" data-ok="${esc(p.id)}">✓ Entregado</button>
               <button class="btn btn-rojo" data-no="${esc(p.id)}">✕ No entregado</button>

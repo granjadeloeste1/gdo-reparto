@@ -99,12 +99,12 @@ window.GDO = window.GDO || {};
     return 'https://lista.granjadeloeste.com/seguir.html?p=' + encodeURIComponent(pedidoId);
   }
 
-  // Botón "Enviar WhatsApp" de cada parada (pedido de Matías, 18-dic-2026: el chofer NO puede llamar). Abre el chat
-  // del cliente en el WhatsApp del chofer (Logística) con el saludo armado, para que sepa quién le escribe: el aviso de
-  // llegada le llegó desde el número de Granja del Oeste y esto sale de otro número.
+  // Botón "📞 Llamar o escribir por WhatsApp" de cada parada (Matías, 18-dic-2026): el chofer no llama por línea, llama
+  // por WhatsApp (timbre que no anda, domicilio que no encuentra). Un link no puede arrancar una llamada de WhatsApp:
+  // abre el chat del cliente en el WhatsApp del chofer (Logística) y ahí toca el 📞 de arriba. Sin texto armado, así no
+  // queda nada escrito si solo llama.
   function linkEscribir(p) {
-    const nom = String((p && p.cliente) || '').trim().split(/\s+/)[0];
-    return linkWpp(p && p.telefono, '¡Hola' + (nom ? ' ' + nom : '') + '! Soy el chofer de Granja del Oeste 🚚 ');
+    return linkWpp(p && p.telefono);
   }
 
   GDO.Wpp = { tel: telWpp, tieneTel, link: linkWpp, escribir: linkEscribir, msg, seguimientoUrl, esMovil };
