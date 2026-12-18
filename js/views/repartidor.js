@@ -237,6 +237,24 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       render();
     }
 
+    // ---- Aviso de llegada desde el número de GDO (17-dic-2026) ----
+    // Cuánto se espera al bot antes de ofrecerle al chofer mandarlo él desde su WhatsApp.
+    const AVISO_ESPERA_MS = 45000;
+    const textoCerca = (p) => GDO.Wpp.msg('cerca', p, { eta: fmtHora(etaMostrar(p)), link: GDO.Wpp.seguimientoUrl(p.id) });
+    const horaDe = (ts) => new Date(ts).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    function avisoCercaHTML(p) {
+      if (!(GDO.Wpp && GDO.Wpp.tieneTel(p.telefono))) return '';
+      const a = p.avisoCerca;
+      const caja = (fondo, borde, color, html) => `<div class="full" style="grid-column:1/-1;background:${fondo};border:1px solid ${borde};color:${color};border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.35">${html}</div>`;
+      const manual = `<a class="btn btn-verde full" data-cerca-manual="${esc(p.id)}" href="${GDO.Wpp.link(p.telefono, textoCerca(p))}" target="_blank">💬 Mandarlo yo por WhatsApp</a>`;
+      if (!a || !a.estado) return `<button class="btn btn-verde full" data-cerca="${esc(p.id)}">💬 Avisar al cliente (está por llegar)</button>`;
+      if (a.estado === 'enviado') return caja('#e3f5ea', '#9ad9b4', '#1d7a44', `✅ <b>Aviso enviado</b> desde Granja del Oeste${a.enviado ? ' a las ' + horaDe(a.enviado) : ''}. Si el cliente contesta, te llega a Logística. Para escribirle, usá el botón 💬 Enviar WhatsApp.`);
+      if (a.estado === 'manual') return caja('#e3f5ea', '#9ad9b4', '#1d7a44', '✅ Aviso mandado desde tu WhatsApp.') + manual;
+      const esperando = (a.estado === 'pendiente' || a.estado === 'enviando') && Date.now() - (a.ts || 0) < AVISO_ESPERA_MS;
+      if (esperando) return caja('#fff6e5', '#f5c77a', '#8a5a00', '⏳ Mandando el aviso desde Granja del Oeste…');
+      return caja('#fdecea', '#f1a9a0', '#a12a1c', '⚠️ <b>El aviso no salió</b> desde Granja del Oeste. Mandalo vos con este botón:') + manual;
+    }
+
     // Redibujo SIN mover la pantalla (ver GDO.conScroll) y solo si esta vista es
     // la vigente: las anteriores quedan mudas.
     function render() {
@@ -348,7 +366,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           ${p.puntos > 0 ? `<div class="spec">⭐ ${p.puntosAcreditados ? 'Puntos GDO acreditados (' + fmtN(p.puntos) + ')' : fmtN(p.puntos) + ' Puntos GDO al entregar'}</div>` : ''}
           ${aceptada && ruta.estado !== 'finalizada' && !done ? `<div class="acts">
               <a class="btn btn-dark full" data-nav="${esc(p.id)}" href="${(p.direccion || p.lat != null) ? Route.navStop(p) : '#'}" target="_blank"${!(p.direccion || p.lat != null) ? ' style="opacity:.5;pointer-events:none"' : ''}>🧭 Navegar a esta parada</a>
-              ${GDO.Wpp && GDO.Wpp.tieneTel(p.telefono) ? `<a class="btn btn-verde full" data-cerca="${esc(p.id)}" href="${GDO.Wpp.link(p.telefono, GDO.Wpp.msg('cerca', p, { eta: fmtHora(etaMostrar(p)), link: GDO.Wpp.seguimientoUrl(p.id) }))}" target="_blank">💬 Avisar al cliente (está por llegar)</a>` : ''}
+              ${GDO.Wpp && GDO.Wpp.tieneTel(p.telefono) ? `<a class="btn btn-dark full" data-escribir="${esc(p.id)}" href="${GDO.Wpp.escribir(p)}" target="_blank">💬 Enviar WhatsApp a ${esc((p.cliente || 'el cliente').trim().split(/\s+/)[0])}</a>` : ''}
+              ${avisoCercaHTML(p)}
               <button class="btn btn-verde" data-ok="${esc(p.id)}">✓ Entregado</button>
               <button class="btn btn-rojo" data-no="${esc(p.id)}">✕ No entregado</button>
               <button class="btn btn-amarillo full" data-skip="${esc(p.id)}">↷ Saltear parada</button>
@@ -389,13 +408,30 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           if (p.puntos > 0 && !p.puntosAcreditados) creditarEntrega(p);
         });
       });
-      // "Avisar al cliente (está por llegar)": además de abrir WhatsApp, marca el
-      // pedido como EN CAMINO y lo sincroniza → el cliente ve "En camino" en vivo.
-      box.querySelectorAll('[data-cerca]').forEach((a) => a.addEventListener('click', () => {
-        const p = Store.pedido(a.dataset.cerca);
-        if (p && !p.enCamino && p.estado !== 'entregado' && p.estado !== 'no_entregado') {
-          p.enCamino = true; p.enCaminoTs = Date.now(); Store.upsertPedido(p);
-        }
+      // "Avisar al cliente (está por llegar)": desde el 17-dic-2026 el mensaje con el link de seguimiento
+      // lo manda el bot desde el número de GDO (11 3580-0164). Acá queda pedido en el pedido
+      // (avisoCerca 'pendiente'); el bot lo manda y lo marca 'enviado'. Además el pedido pasa a EN CAMINO
+      // → el cliente ve "En camino" en vivo. Si el bot no lo manda, aparece el botón de siempre (abajo).
+      box.querySelectorAll('[data-cerca]').forEach((b) => b.addEventListener('click', () => {
+        const p = Store.pedido(b.dataset.cerca);
+        if (!p) return;
+        b.disabled = true;
+        const ahora = Date.now();
+        const cambio = { id: p.id, avisoCerca: { estado: 'pendiente', ts: ahora, texto: textoCerca(p), por: (GDO.FB && GDO.FB.uid) || (me && me.id) || null } };
+        if (!p.enCamino && p.estado !== 'entregado' && p.estado !== 'no_entregado') { cambio.enCamino = true; cambio.enCaminoTs = ahora; }
+        Store.upsertPedido(cambio); Store.save();
+        toast('Mandando el aviso desde Granja del Oeste…', 'ok');
+        render();
+        setTimeout(render, AVISO_ESPERA_MS + 1500);
+      }));
+      // Respaldo: el aviso no salió desde GDO → el chofer lo manda desde su WhatsApp, como antes.
+      box.querySelectorAll('[data-cerca-manual]').forEach((a) => a.addEventListener('click', () => {
+        const p = Store.pedido(a.dataset.cercaManual);
+        if (!p) return;
+        const cambio = { id: p.id, avisoCerca: Object.assign({}, p.avisoCerca || {}, { estado: 'manual', manualTs: Date.now() }) };
+        if (!p.enCamino && p.estado !== 'entregado' && p.estado !== 'no_entregado') { cambio.enCamino = true; cambio.enCaminoTs = Date.now(); }
+        Store.upsertPedido(cambio); Store.save();
+        setTimeout(render, 600);
       }));
       box.querySelectorAll('[data-no]').forEach((b) => b.onclick = () => {
         const p = Store.pedido(b.dataset.no);
