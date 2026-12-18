@@ -1120,6 +1120,59 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     return '<span class="chip chip-ruta">Sin usar</span>';
   }
 
+  /* CARGAS ANULADAS. /puntos_log no se edita ni se borra (auditoría): anular una carga es sumar un renglón
+     en contra que la nombra. Desde el panel: `anula` = id de la carga. Las del bot por WhatsApp dicen
+     "Anulado ticket N": esas se cuentan contra la carga MÁS VIEJA de ese ticket (si después se volvió a cargar
+     bien con el mismo N°, esa sí vale). La misma cuenta usa el bot para los vencimientos (src/vencimientos.js). */
+  function cargasAnuladas(logs) {
+    const ids = {}, porTicket = {};
+    const ms = (t) => (t && t.toMillis ? t.toMillis() : 0);
+    logs.forEach((x) => {
+      if (x.anula) ids[x.anula] = 1;
+      else if ((x.delta || 0) < 0 && /^Anulado ticket/i.test(String(x.motivo || '')) && x.ticketNro) porTicket[x.ticketNro] = (porTicket[x.ticketNro] || 0) + 1;
+    });
+    Object.keys(porTicket).forEach((nro) => {
+      logs.filter((x) => (x.delta || 0) > 0 && String(x.ticketNro || '') === nro && !ids[x._id])
+        .sort((a, b) => ms(a.ts) - ms(b.ts)).slice(0, porTicket[nro]).forEach((x) => { ids[x._id] = 1; });
+    });
+    return (x) => !!ids[x._id];
+  }
+
+  /* ELIMINAR UNA CARGA DE PUNTOS POR ERROR (pedido de Matías, 18-dic-2026). Solo el ADMIN. Resta los puntos de
+     esa carga (si el socio ya gastó parte, hasta dejarlo en 0), deja el renglón "Anulado" en el historial y, si la
+     carga era de un ticket, borra el ticket y su foto para que se pueda volver a cargar bien con el mismo N°.
+     Los puntos que esa carga le haya dado al socio que lo invitó (referido) NO se tocan desde acá. */
+  function anularCarga(s, x, listo) {
+    const pts = x.delta || 0;
+    if (!(pts > 0)) return;
+    confirmDlg(
+      '¿Eliminar la carga de ' + fmt(pts) + ' puntos' + (x.ticketNro ? ' del ticket ' + x.ticketNro : '') + ' de "' + (s.nombre || 'socio') + '"? ' +
+      'Se le restan esos puntos y en su historial queda "Carga anulada".' + (x.ticketNro ? ' El ticket queda libre para volver a cargarlo bien.' : ''),
+      () => {
+        const cref = db().collection('clientes').doc(s._id);
+        const lref = db().collection('puntos_log').doc();
+        db().runTransaction((tx) => tx.get(cref).then((cd) => {
+          if (!cd.exists) throw new Error('socio inexistente');
+          const actual = cd.data().puntos || 0;
+          const resta = Math.min(actual, pts);
+          const nuevo = actual - resta;
+          tx.update(cref, { puntos: nuevo });
+          tx.set(lref, { clienteUid: s._id, delta: -resta, motivo: 'Anulado: carga por error' + (x.ticketNro ? ' (ticket ' + x.ticketNro + ')' : x.motivo ? ' (' + x.motivo + ')' : ''),
+            anula: x._id, saldo: nuevo, ticketNro: x.ticketNro || null, por: staffUid(), ts: FV().serverTimestamp() });
+          if (x.ticketNro) {
+            tx.delete(db().collection('tickets').doc(String(x.ticketNro)));
+            tx.delete(db().collection('ticket_fotos').doc(String(x.ticketNro)));
+          }
+          return { resta, nuevo };
+        })).then((r) => {
+          toast(r.resta < pts ? 'Carga anulada. Le restaban ' + fmt(r.resta) + ' (ya había usado el resto). Saldo: ' + fmt(r.nuevo) + '.' : '✓ Carga anulada. Saldo: ' + fmt(r.nuevo) + ' puntos.');
+          if (listo) listo();
+        }).catch((e) => toast(esPermiso(e) ? 'Solo un administrador puede anular cargas.' : 'No se pudo anular la carga.', 'error'));
+      },
+      'Eliminar carga'
+    );
+  }
+
   function historialPuntos(s) {
     if (!s) return;
     const m = modal({
@@ -1142,6 +1195,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       const logs = []; logSnap.forEach((d) => { const x = d.data(); x._id = d.id; logs.push(x); });
       const yaEnLog = {};
       logs.forEach((x) => { if (x.canjeId) yaEnLog[x.canjeId] = 1; });
+      const anulada = cargasAnuladas(logs);
+      const esAdm = !!(GDO.Store && GDO.Store.rolActivo && GDO.Store.rolActivo() === 'admin');
 
       const arr = logs.map((x) => ({
         ms: tms(x.ts),
@@ -1152,7 +1207,10 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         compra: x.monto ? '$' + fmt(x.monto) : '—',
         delta: x.delta || 0,
         saldo: fmt(x.saldo),
-        por: esc(nombreStaff(x.por)),
+        por: esc(x.por === 'bot' ? 'el bot' : nombreStaff(x.por)),
+        logId: x._id,
+        anulada: (x.delta || 0) > 0 && anulada(x),
+        anulable: esAdm && (x.delta || 0) > 0 && x.tipo !== 'referido' && !anulada(x),
       }));
 
       if (cjSnap) cjSnap.forEach((d) => {
@@ -1179,7 +1237,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       const restas = arr.filter((x) => x.delta < 0).reduce((t, x) => t - x.delta, 0);
       box.innerHTML =
         `<div class="small muted" style="margin-bottom:10px">${arr.length} movimiento${arr.length === 1 ? '' : 's'} · sumados <b style="color:#2e9e5b">+${fmt(sumas)}</b> · canjeados <b style="color:#c0392b">−${fmt(restas)}</b> · saldo actual <b style="color:#F58220">${fmt(s.puntos)}</b></div>` +
-        `<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Motivo</th><th>Ticket / código</th><th>Compra</th><th>Puntos</th><th>Saldo</th><th>Cargó</th></tr></thead><tbody>` +
+        `<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Motivo</th><th>Ticket / código</th><th>Compra</th><th>Puntos</th><th>Saldo</th><th>Cargó</th>${esAdm ? '<th></th>' : ''}</tr></thead><tbody>` +
         arr.map((x) => `<tr>
             <td class="small">${x.fechaTxt}</td>
             <td>${x.motivo}</td>
@@ -1188,11 +1246,15 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             <td><b style="color:${x.delta < 0 ? '#c0392b' : '#2e9e5b'}">${x.delta < 0 ? '−' : '+'}${fmt(Math.abs(x.delta))}</b></td>
             <td class="small">${x.saldo}</td>
             <td class="small">${x.por}</td>
+            ${esAdm ? `<td>${x.anulable ? `<button class="btn btn-ghost btn-sm" data-anular="${esc(x.logId)}" title="Eliminar esta carga (fue un error): se restan los puntos y queda registrado">🗑️</button>` : x.anulada ? '<span class="chip" style="background:#f6e7e4;color:#c0392b">anulada</span>' : ''}</td>` : ''}
           </tr>`).join('') + `</tbody></table></div>` +
         `<div class="small muted" style="margin-top:8px">Los <b>canjes</b> los hace el socio desde su celular: por eso no tienen “saldo” ni quién los cargó — el respaldo es el código del voucher. La columna <b>Compra</b> aparece en las cargas hechas desde esta versión.` +
         (arr.length >= 300 ? ' Se muestran los primeros 300 movimientos.' : '') + `</div>` +
         `<div id="hp-juego"></div>`;
       box.querySelectorAll('[data-foto]').forEach((b) => b.onclick = () => verFotoTicket(b.dataset.foto));
+      box.querySelectorAll('[data-anular]').forEach((b) => b.onclick = () => {
+        const x = logs.find((l) => l._id === b.dataset.anular); if (x) anularCarga(s, x, () => { m.close ? m.close() : null; historialPuntos(Object.assign({}, s, { puntos: Math.max(0, (s.puntos || 0) - (x.delta || 0)) })); });
+      });
       partidasDelSocio(s, box.querySelector('#hp-juego'));
     }).catch(() => { box.innerHTML = '<div class="empty">No se pudo cargar el historial.</div>'; });
   }
