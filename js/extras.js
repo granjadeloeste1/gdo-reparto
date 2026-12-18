@@ -101,10 +101,11 @@ window.GDO = window.GDO || {};
 
   // Botón "📞 Llamar o escribir por WhatsApp" de cada parada (Matías, 18-dic-2026): el chofer no llama por línea, llama
   // por WhatsApp (timbre que no anda, domicilio que no encuentra). Un link no puede arrancar una llamada de WhatsApp:
-  // abre el chat del cliente en el WhatsApp del chofer (Logística) y ahí toca el 📞 de arriba. Sin texto armado, así no
-  // queda nada escrito si solo llama.
+  // abre el chat del cliente en el WhatsApp del chofer (Logística) con el saludo armado ("¡Hola Ana! Soy el chofer de
+  // Granja del Oeste"), lo manda y desde ese chat lo llama con el 📞 de arriba.
   function linkEscribir(p) {
-    return linkWpp(p && p.telefono);
+    const nom = String((p && p.cliente) || '').trim().split(/\s+/)[0];
+    return linkWpp(p && p.telefono, '¡Hola' + (nom ? ' ' + nom : '') + '! Soy el chofer de Granja del Oeste 🚚');
   }
 
   GDO.Wpp = { tel: telWpp, tieneTel, link: linkWpp, escribir: linkEscribir, msg, seguimientoUrl, esMovil };
