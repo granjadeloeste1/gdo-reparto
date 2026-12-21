@@ -815,6 +815,10 @@ window.GDO = window.GDO || {};
     };
   }
 
+  /* OJO — EL BOT RECONOCE ESTOS MENSAJES POR SU TEXTO (21-dic-2026): cuando el cliente contesta uno,
+     el bot no sale a vender: agradece o pide disculpas y le avisa a Matías. Las frases que busca están en
+     RE_MSJ_CRM (gdo-bot-whatsapp/src/bot.js). Si se cambia el texto de un mensaje de acá, sumar allá su frase. */
+
   /* ═════════════════ mensajes de WhatsApp ═════════════════
      Voseo rioplatense, cortos, y SIEMPRE con un paso siguiente concreto.
      Nunca llevan un precio escrito: para eso está la lista viva. */
