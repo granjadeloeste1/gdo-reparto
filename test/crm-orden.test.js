@@ -38,3 +38,14 @@ test('el recordatorio puesto a mano sigue primero', () => {
   const fs = [ficha('viejo', 60), ficha('rec', 15, { ultimoContactoTs: hace(1), recordatorio: { fecha: '2020-01-01', motivo: 'Llamar' } })];
   assert.strictEqual(orden(fs)[0], 'rec');
 });
+
+test('pestaña Primeras compras: sin contactar primero, y el que recibió antes arriba del último entregado', () => {
+  const nueva = (id, dias, extra) => ficha(id, dias, Object.assign({ _compras: [{ ts: hace(dias), p: { modalidad: 'envio' } }], enCurso: [] }, extra || {}));
+  const fs = [
+    nueva('ayerNo', 3),
+    nueva('haceDiez', 10),
+    nueva('yaEscrito', 12, { contactos: [{ ts: hace(1), resultado: 'enviado' }] }),
+    nueva('haceSeis', 6),
+  ];
+  assert.deepStrictEqual(Array.from(GDO.CRM.primerasCompras(fs), (x) => x.ficha.id), ['haceDiez', 'haceSeis', 'ayerNo', 'yaEscrito']);
+});

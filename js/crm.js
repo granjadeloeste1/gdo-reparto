@@ -533,7 +533,9 @@ window.GDO = window.GDO || {};
       if (s.dias != null && s.dias > NUEVO_DIAS) return;
       out.push({ ficha: f, seg: s });
     });
-    out.sort((a, b) => (ORDEN_SEG[a.seg.estado] - ORDEN_SEG[b.seg.estado]) || ((b.seg.ts || 0) - (a.seg.ts || 0)));
+    // Dentro de cada estado, el que recibió su pedido ANTES va primero (pedido de Matías, 21-dic-2026):
+    // antes iba arriba el último entregado y los más viejos quedaban sin contactar.
+    out.sort((a, b) => (ORDEN_SEG[a.seg.estado] - ORDEN_SEG[b.seg.estado]) || ((a.seg.ts || Infinity) - (b.seg.ts || Infinity)));
     return out;
   }
 
