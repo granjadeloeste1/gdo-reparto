@@ -57,3 +57,10 @@ test('la flechita da vuelta el orden: primero el último que compró', () => {
   GDO.CRM.setOrden('viejo');
   assert.deepStrictEqual(orden(fs), ['viejo', 'medio', 'nuevo']);
 });
+
+test('al escribirle a un cliente nuevo deja de estar "para preguntar" (el contador de la pestaña baja)', () => {
+  const nueva = (id, dias, extra) => ficha(id, dias, Object.assign({ _compras: [{ ts: hace(dias), p: { modalidad: 'envio' } }], enCurso: [] }, extra || {}));
+  const pend = (fs) => GDO.CRM.primerasCompras(fs).filter((x) => x.seg.estado === 'toca').length;
+  assert.strictEqual(pend([nueva('a', 5), nueva('b', 15)]), 2);
+  assert.strictEqual(pend([nueva('a', 5), nueva('b', 15, { contactos: [{ ts: hace(0), resultado: 'enviado' }] })]), 1);
+});

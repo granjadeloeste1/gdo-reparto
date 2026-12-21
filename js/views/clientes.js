@@ -58,9 +58,11 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     const huerfanos = CRM().sinFecha(alc());    // pedidos que no se pueden ubicar en el tiempo
     const dobles = CRM().posiblesDuplicados(fichas);  // fichas que serían el mismo cliente
     // Clientes nuevos (primera compra en los últimos 30 días) con su seguimiento.
-    // El número naranja son los que piden algo: preguntarles, o anotar qué dijeron.
+    // El número naranja son los que FALTA ESCRIBIRLES. Antes contaba también a los que ya se les escribió y
+    // faltaba anotar la respuesta: uno mandaba mensajes y el número no bajaba nunca (Matías, 21-dic-2026).
+    // Esos se ven adentro de la pestaña, en la etiqueta «sin anotar la respuesta».
     const nuevos = CRM().primerasCompras(fichas);
-    const nuevosPend = nuevos.filter((x) => x.seg.estado === 'toca' || x.seg.estado === 'escrito').length;
+    const nuevosPend = nuevos.filter((x) => x.seg.estado === 'toca').length;
 
     // Todo lo hablado con todos los clientes, del más nuevo al más viejo. Es la
     // vista que responde "¿qué hizo el vendedor esta semana?" sin preguntarle.
