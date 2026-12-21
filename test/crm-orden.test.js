@@ -49,3 +49,11 @@ test('pestaña Primeras compras: sin contactar primero, y el que recibió antes 
   ];
   assert.deepStrictEqual(Array.from(GDO.CRM.primerasCompras(fs), (x) => x.ficha.id), ['haceDiez', 'haceSeis', 'ayerNo', 'yaEscrito']);
 });
+
+test('la flechita da vuelta el orden: primero el último que compró', () => {
+  const fs = [ficha('nuevo', 20), ficha('viejo', 60), ficha('medio', 40)];
+  GDO.CRM.setOrden('nuevo');
+  assert.deepStrictEqual(orden(fs), ['nuevo', 'medio', 'viejo']);
+  GDO.CRM.setOrden('viejo');
+  assert.deepStrictEqual(orden(fs), ['viejo', 'medio', 'nuevo']);
+});

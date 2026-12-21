@@ -522,6 +522,14 @@ window.GDO = window.GDO || {};
   /* Los clientes NUEVOS: primera compra en los últimos 30 días (o el primer
      pedido todavía en curso), cada uno con su seguimiento. Primero lo que pide
      una acción: preguntarle, o anotar qué contestó. */
+  /* SENTIDO DEL ORDEN (pedido de Matías, 21-dic-2026): 'viejo' = el que compró antes va primero;
+     'nuevo' = el último que compró va primero. Lo cambia la flechita de la pantalla y vale para
+     "Para hacer hoy" y "Primeras compras". Sin fecha, siempre al final. */
+  let sentido = 'viejo';
+  const setOrden = (x) => { sentido = x === 'nuevo' ? 'nuevo' : 'viejo'; };
+  const orden = () => sentido;
+  const porFecha = (x, y) => (!x && !y ? 0 : !x ? 1 : !y ? -1 : (sentido === 'nuevo' ? y - x : x - y));
+
   const ORDEN_SEG = { toca: 0, escrito: 1, critica: 2, curso: 3, espera: 4, hablado: 5, gusto: 6, volvio: 7 };
   function primerasCompras(lista) {
     const out = [];
@@ -535,7 +543,7 @@ window.GDO = window.GDO || {};
     });
     // Dentro de cada estado, el que recibió su pedido ANTES va primero (pedido de Matías, 21-dic-2026):
     // antes iba arriba el último entregado y los más viejos quedaban sin contactar.
-    out.sort((a, b) => (ORDEN_SEG[a.seg.estado] - ORDEN_SEG[b.seg.estado]) || ((a.seg.ts || Infinity) - (b.seg.ts || Infinity)));
+    out.sort((a, b) => (ORDEN_SEG[a.seg.estado] - ORDEN_SEG[b.seg.estado]) || porFecha(a.seg.ts, b.seg.ts));
     return out;
   }
 
@@ -699,10 +707,9 @@ window.GDO = window.GDO || {};
     const valor = (f) => (f.total || 0) * 1000 + (f.nCompras || 0);
     const esRec = (s) => (s.tipo === 'recordatorio' ? 0 : 1);
     const contactado = (f) => ((f.ultimoContactoTs || 0) >= (f.ultima || 0) && !!f.ultimoContactoTs ? 1 : 0);
-    const compro = (f) => (f.ultima || Infinity);
     out.sort((a, b) => (esRec(a) - esRec(b))
       || (contactado(a.ficha) - contactado(b.ficha))
-      || (compro(a.ficha) - compro(b.ficha))
+      || porFecha(a.ficha.ultima, b.ficha.ultima)
       || (b.prio - a.prio)
       || (valor(b.ficha) - valor(a.ficha)));
     return out;
@@ -1077,7 +1084,7 @@ window.GDO = window.GDO || {};
   GDO.CRM = {
     fichas, sugerencias, agenda, agendaPartida, guardar, unir, marcarContactado,
     registrarContacto, rechazarUnion, posponer, dormido, sinFecha, posiblesDuplicados,
-    seguimiento, sugPrimera, primerasCompras, diasCal, nombrePila,
+    seguimiento, sugPrimera, primerasCompras, diasCal, nombrePila, setOrden, orden,
     norm, telKey, dirKey, nomKey, senales, prodKey, fechaDe, montoDe, listaProd,
     TIPOS, DIAS, LISTA_URL, CANALES, RESULTADOS, TEMAS, PRIMERA_DESDE, NUEVO_DIAS,
   };

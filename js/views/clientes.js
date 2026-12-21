@@ -25,6 +25,15 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   let buscaQ = '';        // buscador de arriba (vale en todas las pestañas)
   let verTodoRec = false; // "Ya contactados": ver todos
   let filtroVend = '';    // ADMIN: ver solo los clientes de un vendedor ('' = todos)
+  /* ORDEN A ELECCIÓN (pedido de Matías, 21-dic-2026), como en el sistema de gestión:
+     · "Para hacer hoy" y "Primeras compras": un botón con flechita, el que compró antes
+       primero ⬆ o el último que compró primero ⬇.
+     · "Todos los clientes": se toca el título de la columna; otra vez, lo da vuelta. */
+  let ordCol = 'ultima', ordAsc = false;   // la tabla arranca como siempre: última compra, la más nueva arriba
+  const btnOrden = () => `<button class="btn btn-ghost btn-sm" data-orden title="Cambiar el orden de la lista">${
+    CRM().orden() === 'viejo' ? '⬆ Primero el que compró antes' : '⬇ Primero el último que compró'}</button>`;
+  const wireOrden = (box, cont) => { const b = box.querySelector('[data-orden]');
+    if (b) b.onclick = () => { CRM().setOrden(CRM().orden() === 'viejo' ? 'nuevo' : 'viejo'); recargar(cont); }; };
   // Alcance de vendedor: el vendedor ve siempre solo lo suyo (lo fuerza el CRM);
   // el admin, lo que elija en el filtro.
   const alc = () => ({ vendedor: GDO.UI.vendedorForzado() ? '' : filtroVend });
@@ -248,6 +257,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
 
     box.innerHTML = `
       <div class="note">Esta lista se arma <b>sola</b> con los pedidos ya cargados: ritmo de compra de cada cliente, qué dejó de llevar y qué nunca probó. Tocá <b>WhatsApp</b> y el mensaje ya sale escrito (podés editarlo antes de enviar).</div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px">${btnOrden()}</div>
 
       <div class="crm-sec">
         <h3>📞 Hoy${hoy.length ? ' · ' + hoy.length : ''}</h3>
@@ -269,6 +279,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       ${luego.length > TOPE ? `<button class="btn btn-ghost btn-block" data-mas="luego">${verTodoLuego ? 'Mostrar solo los ' + TOPE + ' primeros' : 'Ver los ' + (luego.length - TOPE) + ' restantes'}</button>` : ''}
       ` : ''}` + recHTML;
     wireRec();
+    wireOrden(box, cont);
 
     box.querySelectorAll('[data-mas]').forEach((b) => b.onclick = () => {
       if (b.dataset.mas === 'hoy') verTodoHoy = !verTodoHoy; else verTodoLuego = !verTodoLuego;
@@ -497,7 +508,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         ${cuenta('critica') ? `<span class="chip crm-r-mal">⚠️ ${cuenta('critica')} con crítica</span>` : ''}
         ${volvieron ? `<span class="chip crm-r-ok">🔁 ${volvieron} ya volvi${volvieron === 1 ? 'ó' : 'eron'} a comprar</span>` : ''}
       </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px">${btnOrden()}</div>
       <div class="crm-sugs">${nuevos.map((x, i) => tarjetaNuevo(x, i)).join('')}</div>`;
+    wireOrden(box, cont);
 
     box.querySelectorAll('[data-nv]').forEach((el) => {
       const x = nuevos[+el.dataset.nv];
@@ -591,9 +604,19 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         // Buscar por teléfono: comparamos solo dígitos, así da igual cómo esté escrito.
         return qDig.length >= 3 && String(f.telefono || '').replace(/\D/g, '').indexOf(qDig) >= 0;
       });
+      const val = { nombre: (f) => CRM().norm(f.nombre), compras: (f) => f.nCompras || 0, ritmo: (f) => f.ritmo,
+        ultima: (f) => f.ultima, total: (f) => f.total || 0 }[ordCol];
+      list.sort((a, b) => {
+        const x = val(a), y = val(b);
+        if (x == null || y == null) return (x == null ? 1 : 0) - (y == null ? 1 : 0);   // sin dato: al final
+        const c = typeof x === 'string' ? x.localeCompare(y, 'es') : x - y;
+        return ordAsc ? c : -c;
+      });
+      const th = (col, txt) => `<th data-ord="${col}" style="cursor:pointer;user-select:none;white-space:nowrap" title="Ordenar por esta columna">${txt} ${
+        ordCol === col ? (ordAsc ? '▲' : '▼') : '<span style="opacity:.3">↕</span>'}</th>`;
       box.querySelector('#cl-n').textContent = list.length + ' de ' + fichas.length;
       box.querySelector('#cl-tabla').innerHTML = list.length ? `<table><thead><tr>
-          <th>Cliente</th><th>Tipo</th><th>Compras</th><th>Ritmo</th><th>Última</th><th>Total</th><th></th>
+          ${th('nombre', 'Cliente')}<th>Tipo</th>${th('compras', 'Compras')}${th('ritmo', 'Ritmo')}${th('ultima', 'Última')}${th('total', 'Total')}<th></th>
         </tr></thead><tbody>
         ${list.map((f) => {
           const alerta = CRM().dormido(f);
@@ -610,6 +633,12 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         </tbody></table>` : '<div class="empty">No hay clientes que coincidan con la búsqueda.</div>';
 
       box.querySelectorAll('[data-f]').forEach((tr) => tr.onclick = () => fichaModal(tr.dataset.f, () => recargar(cont)));
+      // Tocar una columna ordena por ella; tocarla de nuevo da vuelta el orden. El nombre arranca
+      // A-Z; las demás, de mayor a menor (la última compra más nueva, el que más compró).
+      box.querySelectorAll('[data-ord]').forEach((h) => h.onclick = () => {
+        if (ordCol === h.dataset.ord) ordAsc = !ordAsc; else { ordCol = h.dataset.ord; ordAsc = ordCol === 'nombre'; }
+        draw();
+      });
     };
     draw();
 
