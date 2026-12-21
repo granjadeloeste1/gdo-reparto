@@ -233,6 +233,64 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     c.querySelectorAll('[data-vlink-copy]').forEach((b) => b.onclick = () => copiarTexto(b.dataset.vlinkCopy));
   }
 
+  /* ---------------- Cerrar envíos a domicilio (21-dic-2026) ----------------
+     El admin marca días en los que ya no se toman pedidos CON ENVÍO: en la tienda
+     (lista minorista y suprema) ese día sale en rojo "Envíos completos: solo venta en
+     sucursal mediante el retiro", y el bot no carga envíos para ese día (ofrece el
+     retiro). Los pedidos que ya estaban tomados para ese día NO se tocan.
+     Doc club_config/envios { dias: { 'AAAA-MM-DD': 'envíos completos' } }: lo lee
+     cualquiera logueado (la tienda entra como anónimo) y lo escribe solo un admin
+     (regla de club_config, ya publicada). La tienda lo lee en reglas.js
+     (cargarCerrados) y el bot en src/tienda.js (actualizarPanel, cada 2 min).
+     Los días que todavía están escritos a mano en gdo-tienda/reglas.js (SIN_ENVIO)
+     siguen valiendo y no se ven acá. */
+  function cerrarEnviosModal() {
+    const fdb = (GDO.FB && GDO.FB.db) || (window.firebase && firebase.firestore && firebase.firestore());
+    const ref = fdb ? fdb.collection('club_config').doc('envios') : null;
+    const hoy = isoHoy();
+    let dias = {};
+    const lindo = (iso) => diaSemanaDe(iso) + ' ' + Number(iso.slice(8)) + '/' + Number(iso.slice(5, 7));
+    const m = modal({
+      title: '🚚 Cerrar envíos a domicilio', width: 480,
+      bodyHTML: `
+        <p style="margin:0 0 10px;font-size:14px">Elegí los días en los que ya <b>no se toman pedidos con envío</b>. En la tienda ese día va a figurar como <b style="color:#b42318">“Envíos completos: solo venta en sucursal mediante el retiro”</b> y el bot no va a cargar envíos para ese día. Los pedidos que ya están tomados quedan como están.</p>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+          <input type="date" id="ce-dia" min="${hoy}" style="flex:1"/>
+          <button class="btn btn-rojo" id="ce-add">Cerrar ese día</button>
+        </div>
+        <div id="ce-lista" style="font-size:14px">Cargando…</div>`,
+      footHTML: '<button class="btn btn-ghost" data-close>Listo</button>',
+      onMount(n, close) { n.querySelector('[data-close]').onclick = close; },
+    });
+    const box = m.node.querySelector('#ce-lista');
+    const pintar = () => {
+      const ks = Object.keys(dias).filter((k) => k >= hoy).sort();
+      box.innerHTML = ks.length
+        ? '<b>Días cerrados para envíos:</b>' + ks.map((k) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--gris-bd)"><span style="flex:1">🚫 ${esc(lindo(k))}</span><button class="btn btn-ghost btn-sm" data-abrir="${esc(k)}">Volver a abrir</button></div>`).join('')
+        : '<span style="color:var(--gris)">No hay días cerrados desde acá.</span>';
+      box.querySelectorAll('[data-abrir]').forEach((b) => { b.onclick = () => guardar(b.dataset.abrir, false); });
+    };
+    const guardar = (iso, cerrar) => {
+      if (!ref) { toast('Sin conexión con la base: no se pudo guardar.', 'error'); return; }
+      const nuevo = {};
+      Object.keys(dias).forEach((k) => { if (k >= hoy) nuevo[k] = dias[k]; }); // los días que ya pasaron se limpian solos
+      if (cerrar) nuevo[iso] = 'envíos completos'; else delete nuevo[iso];
+      ref.set({ dias: nuevo, ts: firebase.firestore.FieldValue.serverTimestamp() })
+        .then(() => { dias = nuevo; pintar(); toast(cerrar ? '✓ ' + lindo(iso) + ': envíos cerrados.' : '✓ ' + lindo(iso) + ': envíos abiertos otra vez.', 'ok'); })
+        .catch(() => toast('No se pudo guardar (¿entraste como administrador?).', 'error'));
+    };
+    m.node.querySelector('#ce-add').onclick = () => {
+      const iso = m.node.querySelector('#ce-dia').value;
+      if (!iso) { toast('Elegí el día.', 'error'); return; }
+      if (iso < hoy) { toast('Ese día ya pasó.', 'error'); return; }
+      if (dias[iso]) { toast('Ese día ya está cerrado.'); return; }
+      confirmDlg('¿Cerrar los envíos a domicilio del ' + lindo(iso) + '? Desde ahora en la tienda va a figurar como “Envíos completos: solo venta en sucursal mediante el retiro”.', () => guardar(iso, true), 'Cerrar envíos');
+    };
+    if (!ref) { box.textContent = 'Sin conexión con la base.'; return; }
+    ref.get().then((s) => { dias = (s.exists && s.data().dias) || {}; pintar(); })
+      .catch(() => { box.textContent = 'No se pudieron leer los días cerrados.'; });
+  }
+
   /* ---------------- Pedidos ---------------- */
   GDO.Views.pedidos = function (c) {
     const soyVend = Store.rolActivo() === 'vendedor';
@@ -272,6 +330,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
              carpeta tienda/ de este repo es una copia vieja de julio que quedó
              congelada: abrirla mostraba precios y un formulario desactualizados. -->
         <a class="btn btn-ghost" href="https://lista.granjadeloeste.com" target="_blank" rel="noopener">🛒 Tienda online ↗</a>
+        ${soyVend ? '' : '<button class="btn btn-ghost" id="p-cerrar-envios" title="Cerrar la recepción de pedidos con entrega a domicilio para un día">🚫 Cerrar envíos</button>'}
         <button class="btn btn-ghost" id="p-wsp">📋 WhatsApp del día</button>
         <button class="btn btn-ghost" id="p-ocr">📷 Desde imagen</button>
         <button class="btn btn-ghost" id="p-import">📥 Importar</button>
@@ -362,6 +421,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     c.querySelector('#p-ocr').onclick = () => ocrPedidoModal(draw);
     c.querySelector('#p-import').onclick = () => importModal(draw);
     c.querySelector('#p-wsp').onclick = () => wspDelDiaModal();
+    const pCe = c.querySelector('#p-cerrar-envios'); if (pCe) pCe.onclick = () => cerrarEnviosModal();
     c.querySelector('#p-bulk-clear').onclick = () => { sel.clear(); draw(); };
     /* Cierre EN LOTE: la entrega se hizo y quedó abierta en el sistema (una semana
        sin nadie cargándola, por ejemplo). Cada pedido se cierra con SU fecha de
