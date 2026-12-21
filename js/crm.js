@@ -687,14 +687,22 @@ window.GDO = window.GDO || {};
       }
     });
 
-    /* Orden: primero la urgencia, y a igual urgencia LOS QUE MÁS PLATA DEJAN.
-       Antes desempataba por antigüedad, y eso ponía arriba al que compró poco
-       hace mucho. Si no hay precios cargados, el desempate es cuántas veces
-       compró (un cliente que volvió 6 veces vale más que uno que vino una). */
+    /* Orden (pedido de Matías, 21-dic-2026):
+       1) los recordatorios puestos a mano (son un compromiso);
+       2) los que TODAVÍA NO SE CONTACTARON desde su última compra, antes que
+          los que ya recibieron un mensaje o un llamado;
+       3) dentro de cada grupo, el que COMPRÓ ANTES va primero (el que hace más
+          tiempo que espera), para que nadie quede tapado abajo de la lista.
+       Recién después desempatan la urgencia y cuánta plata deja el cliente. */
     const valor = (f) => (f.total || 0) * 1000 + (f.nCompras || 0);
-    out.sort((a, b) => (b.prio - a.prio)
-      || (valor(b.ficha) - valor(a.ficha))
-      || ((b.ficha.diasDesde || 0) - (a.ficha.diasDesde || 0)));
+    const esRec = (s) => (s.tipo === 'recordatorio' ? 0 : 1);
+    const contactado = (f) => ((f.ultimoContactoTs || 0) >= (f.ultima || 0) && !!f.ultimoContactoTs ? 1 : 0);
+    const compro = (f) => (f.ultima || Infinity);
+    out.sort((a, b) => (esRec(a) - esRec(b))
+      || (contactado(a.ficha) - contactado(b.ficha))
+      || (compro(a.ficha) - compro(b.ficha))
+      || (b.prio - a.prio)
+      || (valor(b.ficha) - valor(a.ficha)));
     return out;
   }
 
