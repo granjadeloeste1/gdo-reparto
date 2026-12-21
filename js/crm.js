@@ -909,9 +909,13 @@ window.GDO = window.GDO || {};
       ' — me hacés el pedido y ' + (cuando ? cuando + ' ' : '') + 'ya podemos estar entregándolo en tu zona.';
   }
   function msgDormido(f) {
-    return 'Hola ' + nombrePila(f) + '! Hace un tiempo que no te pasamos pedido y te quería preguntar si necesitás reponer. ' +
-      'Seguimos con reparto en tu zona y la lista al día está en ' + LISTA_URL +
-      '. Si quedó algo pendiente de la última vez, decime y lo vemos.';
+    // Cliente que hace rato no compra. Tono de persona, no de sistema: saludo,
+    // 'hace rato que no nos pedís' y la lista. El reparto se nombra solo si le
+    // llevamos a su zona (al que retira en el local no se le habla de reparto).
+    const reparto = diasEntregaDe(f) ? 'Seguimos repartiendo en tu zona. ' : '';
+    return 'Hola ' + nombrePila(f) + '! ¿Cómo andás? Hace rato que no nos pedís y quería saber si estás necesitando algo. ' +
+      reparto + 'Te dejo la lista actualizada: ' + LISTA_URL +
+      ' Y si la última vez hubo algo que no te cerró, contame con confianza.';
   }
   // El único que se presenta: es el primer mensaje que recibe el cliente.
   function msgPrimera(f, seg) {
