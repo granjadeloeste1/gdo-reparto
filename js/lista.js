@@ -335,7 +335,8 @@ window.GDO = window.GDO || {};
     if (u === 'kg') return c;
     // "($7700 kg)" es un PRECIO por kilo, no un peso: sin esto, 3 bondiolas de la
     // minorista daban 23.100 kg.
-    const nom = String(it.producto || it.nombre || '').toUpperCase().replace(/\$\s*[\d.,]+\s*(KGS?|KILOS?)?/g, ' ');
+    const nom = String(it.producto || it.nombre || '').toUpperCase().replace(/\$\s*[\d.,]+\s*(KGS?|KILOS?)?/g, ' ')
+      .replace(/\(\s*DOS BOLSAS[^)]*\)/, ' ');   // "10 kg (dos bolsas de 5 kg)" son 10 kg
     // Lo que se pide SUELTO no pesa lo que la caja del nombre: un paquete de
     // "PAPA … X 15 KG (6 X 2,5 KG)" son 2,5 kg, y una pieza de "BONDIOLA … X CAJA
     // DE 20 KG" no son 20.
@@ -438,6 +439,13 @@ window.GDO = window.GDO || {};
     ['Tequeños x 8 unidades', 'TEQUEÑOS (TEQUEPOPS)  80 UNIDADES (10X8 UNI)'],
     ['Bondiola Congelada', 'BONDIOLA IMPORTADA X CAJA DE 20 KG'],
     ['Suprema de pollo sin hueso y sin piel congelada x 10 kg Marca BELLO', 'SUPREMA CONGELADA BELLO - IQF X 10 KG'],
+    // Suprema Le Vida (23-dic-2026): su página, la lista y el pedido cargado a mano la guardan con otro
+    // nombre y otro envase ("unidad", "caja", "paquete"): en la comanda salía en tres renglones.
+    ['Suprema congelada Le Vida 10 kg', 'SUPREMA CONGELADA LE VIDA IQF X 10 KG', 'paquete'],
+    ['SUPREMA CONGELADA LE VIDA IQF X 10 KG', 'SUPREMA CONGELADA LE VIDA IQF X 10 KG', 'paquete'],
+    ['SUPREMA CONGELADA LE VIDA - IQF X 10 KG', 'SUPREMA CONGELADA LE VIDA IQF X 10 KG', 'paquete'],
+    ['Caja de suprema congelada Le Vida 15 kg', 'SUPREMA CONGELADA LE VIDA - CAJA IQF X 15 KG', 'caja'],
+    ['SUPREMA CONGELADA LE VIDA - CAJA IQF X 15 KG', 'SUPREMA CONGELADA LE VIDA - CAJA IQF X 15 KG', 'caja'],
     ['Tarta individual de Caprese', 'TARTA INDIVIDUAL DE CAPRESE'],
     ['Tarta individual de Cebolla y panceta', 'TARTA INDIVIDUAL DE CEBOLLA Y PANCETA'],
     ['Tarta individual de Verduras asadas', 'TARTA INDIVIDUAL DE VERDURAS ASADAS'],

@@ -144,3 +144,32 @@ test('un producto repetido en dos categorías de la lista minorista cuenta una s
   assert.strictEqual(com.length, 1);
   assert.strictEqual(com[0].total, 7.5);
 });
+
+// Caso del 23-dic-2026: la misma suprema salía arriba y otra vez en "OTROS PRODUCTOS", en tres renglones.
+test('la suprema Le Vida de 10 kg sale en un solo renglón, venga de donde venga', () => {
+  const fs = require('fs'), path = require('path');
+  const { panel } = require('./_panel');
+  const leer = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'ejemplos', f), 'utf8'));
+  const min = leer('lista-minorista.json');
+  const base = min.productos[0];
+  const alta = (nombre, cat, variedad) => min.productos.push(Object.assign({}, base, { nombre, cat, sub: cat, variedad }));
+  alta('SUPREMA CONGELADA LE VIDA IQF X 10 KG', 'SUPREMA CONGELADA', '1 paquete');
+  alta('SUPREMA CONGELADA LE VIDA - CAJA IQF X 15 KG', 'SUPREMA CONGELADA', '1 caja');
+  alta('BOCADITOS DE PRUEBA X 5 KG', 'CONGELADOS GRANGYS', '1 kg');
+  const P = panel({ listas: { mayorista: leer('lista-mayorista.json'), minorista: min }, extra: ['js/views/produccion.js'] }).GDO;
+  const it = (producto, unidad, cantidad) => ({ lista: 'minorista', items: [{ producto, unidad, cantidad: cantidad || 1 }] });
+  const com = plano(P._comanda.consolidar([
+    it('Suprema congelada Le Vida 10 kg (dos bolsas de 5 kg)', 'unidad'),
+    it('Suprema congelada Le Vida 10 kg (dos bolsas de 5 kg)', 'caja'),
+    it('SUPREMA CONGELADA LE VIDA IQF X 10 KG (1 paquete)', 'unidad'),
+    it('SUPREMA CONGELADA LE VIDA IQF X 10 KG', 'paquete', 2),
+    it('Caja de suprema congelada Le Vida 15 kg', 'caja'),
+    it('SUPREMA CONGELADA LE VIDA - CAJA IQF X 15 KG (1 caja)', 'unidad'),
+    it('BOCADITOS DE PRUEBA', 'kg'),
+  ]));
+  assert.deepStrictEqual(com.map((f) => [f.nombre, f.cat, f.total, f.frac, f.cant]).sort(), [
+    ['BOCADITOS DE PRUEBA', 'CONGELADOS GRANGYS', 1, '', null],
+    ['SUPREMA CONGELADA LE VIDA - CAJA IQF X 15 KG', 'SUPREMA CONGELADA', 30, 'caja', 2],
+    ['SUPREMA CONGELADA LE VIDA IQF X 10 KG', 'SUPREMA CONGELADA', 50, 'paquete', 5],
+  ]);
+});

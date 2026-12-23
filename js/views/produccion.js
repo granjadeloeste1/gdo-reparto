@@ -103,11 +103,24 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   const OTROS = 'OTROS PRODUCTOS';
   const sinForma = (s) => String(s || '').split(' · ')[0].trim();
   const sinParen = (s) => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  /* El nombre pelado, sin el envase ni el peso: "BOCADITOS DE ESPINACA" (así lo guarda la tienda) es
+     "BOCADITOS DE ESPINACA X 5 KG" de la lista. Solo se usa para saber la CATEGORÍA. */
+  const pelado = (s) => {
+    const n = sinParen(sinParen(sinForma(s)).replace(/\s+X\s+\d+(?:[.,]\d+)?\s*KGS?\.?\s*$/i, ''));
+    return GDO.CRM ? GDO.CRM.prodKey(n) : n.toLowerCase();
+  };
+  function opcionPelada(nom) {
+    const k = pelado(nom);
+    if (!k || !GDO.Lista.opciones) return null;
+    return GDO.Lista.opciones('mayorista').find((o) => pelado(o.nombre) === k)
+      || GDO.Lista.opciones('minorista').find((o) => pelado(o.nombre) === k) || null;
+  }
   function opcionDe(nom) {
     if (!GDO.Lista || !GDO.Lista.opcionPara) return null;
     return GDO.Lista.opcionPara(nom, 'mayorista')
       || GDO.Lista.opcionPara(sinForma(nom), 'mayorista')
-      || GDO.Lista.opcionPara(sinParen(sinForma(nom)), 'mayorista');
+      || GDO.Lista.opcionPara(sinParen(sinForma(nom)), 'mayorista')
+      || opcionPelada(nom);
   }
   // Orden de las categorías: el de la lista mayorista, después las de la minorista.
   function ordenCategorias() {
