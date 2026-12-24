@@ -42,6 +42,21 @@ window.GDO = window.GDO || {};
     if (v && typeof v === 'object') return '{' + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ':' + estable(v[k])).join(',') + '}';
     return JSON.stringify(v === undefined ? null : v);
   }
+  /* Mezcla lo que hay en pantalla con lo recién leído del servidor (los pedidos de `hoy` en adelante).
+     Devuelve la lista corregida, o null si ya estaba igual. */
+  function juntarPedidos(locales, frescos, hoy) {
+    const srv = {}; frescos.forEach((p) => { srv[p.id] = p; });
+    let cambio = false;
+    const out = [];
+    (locales || []).forEach((p) => {
+      const f = srv[p.id];
+      if (f) { delete srv[p.id]; if (estable(f) !== estable(p)) { cambio = true; out.push(f); } else out.push(p); }
+      else if ((p.fechaEntrega || '') >= hoy) cambio = true;   // lo borraron: afuera
+      else out.push(p);
+    });
+    Object.keys(srv).forEach((id) => { cambio = true; out.push(srv[id]); });
+    return cambio ? out : null;
+  }
   function fsSet(coll, obj) {
     if (!fsOn() || !obj || !obj.id) return;
     try { GDO.FB.db.collection(coll).doc(obj.id).set(fsClean(obj)); } catch (e) {}
@@ -327,13 +342,42 @@ window.GDO = window.GDO || {};
     db.pedidos = []; db.rutas = []; db.notificaciones = [];
     persist(db); scheduleRender();
     const numONull = (v) => (v == null || v === '' || !isFinite(Number(v))) ? null : Number(v);
+    // Las coordenadas de un pedido web las escribe el cliente: acá entran como número o no entran.
+    const limpiarPed = (p) => { p.lat = numONull(p.lat); p.lng = numONull(p.lng); separarTimbre(p); return p; };
+    let pedidosVistos = null; // null = primer snapshot (no avisar de lo ya existente)
+    const avisarNuevos = (arr) => arr.forEach((p) => {
+      if (pedidosVistos.has(p.id)) return;
+      pedidosVistos.add(p.id);
+      if (p.origen === 'tienda' && p.estado === 'pendiente') notifPedidoTienda(p);
+    });
+    /* PONERSE AL DÍA (24-dic-2026): con la pantalla abierta muchas horas, Firestore a veces deja de avisar
+       los cambios sin dar error, y un pedido ya guardado no aparecía hasta recargar (caso Mariela: cargado
+       00:14, a la 1:20 no estaba en la pantalla). Cada 3 minutos, y al volver a la pestaña, se preguntan
+       los pedidos de hoy en adelante y se corrige lo que falte. Son pocos: no pesa. */
+    let alDiaTs = 0;
+    const ponerseAlDia = async () => {
+      if (pedidosVistos === null || document.hidden || Date.now() - alDiaTs < 60000) return;
+      alDiaTs = Date.now();
+      try {
+        const d = new Date();
+        const hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const snap = await GDO.FB.db.collection('pedidos').where('fechaEntrega', '>=', hoy).get();
+        if (snap.metadata.fromCache) return;                  // sin internet: no se toca nada
+        const frescos = snap.docs.map((x) => limpiarPed(Object.assign({}, x.data(), { id: x.id })));
+        const nuevos = juntarPedidos(db.pedidos, frescos, hoy);
+        if (!nuevos) return;
+        db.pedidos = nuevos;
+        avisarNuevos(frescos);
+        persist(db); scheduleRender();
+      } catch (e) { console.warn('[GDO] ponerse al día', e && e.code); }
+    };
+    setInterval(ponerseAlDia, 3 * 60000);
+    document.addEventListener('visibilitychange', ponerseAlDia);
     seedFirestore().then(() => {
-      let pedidosVistos = null; // null = primer snapshot (no avisar de lo ya existente)
       FS_COLLS.forEach((c) => {
         GDO.FB.db.collection(c).onSnapshot((snap) => {
           const arr = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id }));
-          // Las coordenadas de un pedido web las escribe el cliente: acá entran como número o no entran.
-          if (c === 'pedidos') arr.forEach((p) => { p.lat = numONull(p.lat); p.lng = numONull(p.lng); separarTimbre(p); });
+          if (c === 'pedidos') arr.forEach(limpiarPed);
           /* El GPS del chofer escribe su posición en la ruta cada 15 s. Si ESO es
              lo único que cambió, no se redibuja la pantalla (la hacía saltar en
              los celulares): se actualiza la posición sobre los mismos objetos, que
@@ -349,15 +393,8 @@ window.GDO = window.GDO || {};
             }
           }
           if (c === 'pedidos') {
-            if (pedidosVistos === null) {
-              pedidosVistos = new Set(arr.map((p) => p.id));
-            } else {
-              arr.forEach((p) => {
-                if (pedidosVistos.has(p.id)) return;
-                pedidosVistos.add(p.id);
-                if (p.origen === 'tienda' && p.estado === 'pendiente') notifPedidoTienda(p);
-              });
-            }
+            if (pedidosVistos === null) pedidosVistos = new Set(arr.map((p) => p.id));
+            else avisarNuevos(arr);
           }
           db[c] = arr;
           if (c === 'users') {
@@ -386,6 +423,7 @@ window.GDO = window.GDO || {};
 
   const Store = {
     DEPOT,
+    _juntarPedidos: juntarPedidos,   // para las pruebas
     raw: () => db,
     reset() { db = seed(); persist(db); },
     save() { persist(db); },

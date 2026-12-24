@@ -53,8 +53,10 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   /* El mismo producto a veces llega con la cantidad pegada al nombre: la página de la suprema guarda
      "SUPREMA CONGELADA BELLO - IQF X 10 KG (1 caja)". Eso NO es otro producto: se saca el "(1 caja)"
      para que la comanda lo sume en una sola línea. (No toca "(6X1KG)", que sí describe el envase.) */
-  const RE_CANT_NOMBRE = /\s*\(\s*\d+\s*(cajas?|caj[oó]n(es)?|unidad(es)?|bultos?|paquetes?)\s*\)\s*$/i;
-  const nomProd = (it) => filaDe(it).replace(RE_CANT_NOMBRE, '').replace(/\s+X\s+CAJ(AS?|[OÓ]N(ES)?)\s+(DE\s+)?\d+(?:[.,]\d+)?\s*KGS?\.?\s*$/i, '').trim();
+  const RE_CANT_NOMBRE = /\s*\(\s*(?:x\s*\d+|\d+\s*(cajas?|caj[oó]n(es)?|unidad(es)?|bultos?|paquetes?|maples?|bandejas?|bolsas?|piezas?))\s*\)\s*$/i;
+  // La descripción de la lista, que algunos pedidos traen pegada al nombre: "(Precio x unidad (CONGELADO))".
+  const RE_DESC_NOMBRE = /\s*\((precio x|pollo econ[oó]mico|trozado de)\b.*$/i;
+  const nomProd = (it) => filaDe(it).replace(RE_DESC_NOMBRE, '').replace(RE_CANT_NOMBRE, '').replace(/\s+X\s+CAJ(AS?|[OÓ]N(ES)?)\s+(DE\s+)?\d+(?:[.,]\d+)?\s*KGS?\.?\s*$/i, '').trim();
   const filaDe = (it) => {
     const orig = String((it && (it.producto || it.nombre)) || '').trim();
     const eq = (GDO.Lista && GDO.Lista.equivDe) ? GDO.Lista.equivDe(orig) : null;   // minorista → mayorista
@@ -114,6 +116,22 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     if (!k || !GDO.Lista.opciones) return null;
     return GDO.Lista.opciones('mayorista').find((o) => pelado(o.nombre) === k)
       || GDO.Lista.opciones('minorista').find((o) => pelado(o.nombre) === k) || null;
+  }
+  const clave = (s) => (GDO.CRM ? GDO.CRM.prodKey(s) : String(s).toLowerCase());
+  /* QUÉ PRODUCTO ES, para sumarlo en un solo renglón: el de la lista. "CHURRASQUITO DE POLLO" y
+     "CHURRASQUITO DE POLLO (CONGELADO) X 1 KG" son el mismo. Solo si en la lista hay UNO que se llame
+     así: con dos (medallón x 5 kg y x 6 kg, milanesa de suprema y de pata y muslo) no se adivina. */
+  function claveProducto(nom) {
+    const k = clave(nom);
+    if (!GDO.Lista || !GDO.Lista.opciones) return k;
+    const deLista = {};
+    ['mayorista', 'minorista'].forEach((l) => GDO.Lista.opciones(l).forEach((o) => {
+      const n = nomProd({ producto: o.fila || o.nombre });
+      deLista[clave(n)] = pelado(n);
+    }));
+    if (deLista[k] != null) return k;
+    const p = pelado(nom), iguales = Object.keys(deLista).filter((x) => deLista[x] === p);
+    return iguales.length === 1 ? iguales[0] : k;
   }
   function opcionDe(nom) {
     if (!GDO.Lista || !GDO.Lista.opcionPara) return null;
@@ -273,26 +291,35 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   }
   const fracTxt = (x) => x.frac || '—';
   const cantNum = (x) => (x.cant == null ? '—' : nUm(x.cant));
+  /* Renglón de la COMANDA: un producto, con sus presentaciones una debajo de la otra
+     ("5 kg × 2" y "1 kg × 1"). Lo que va sin fracción dice "a granel" y cuánto. */
+  const totalFila = (r) => r.totales.map(totalTxt).join(' + ');
+  const fracsFila = (r) => (r.partes.length === 1 ? [fracTxt(r.partes[0])] : r.partes.map((x) => x.frac || 'a granel'));
+  const cantsFila = (r) => (r.partes.length === 1 ? [cantNum(r.partes[0])] : r.partes.map((x) => (x.cant == null ? totalTxt(x) : nUm(x.cant))));
 
   function consolidar(list) {
-    const g = {};
+    const g = {}, claves = {};
     list.forEach((p) => {
       (p.items || []).forEach((it) => {
         const nom = nomProd(it);
         if (!nom) return;
         const uni = uniDe(it);
         const cant = Number(it.cantidad != null ? it.cantidad : it.cant) || 0;
-        // Una fila por producto Y por fracción: 5 bolsas de 2 kg y 3 de 1 kg son
-        // dos cosas distintas para preparar, aunque sea el mismo producto.
-        let r = null;
-        partesLista(it, p).forEach((x, i) => {
-          const clave = (GDO.CRM ? GDO.CRM.prodKey(nom) : nom.toLowerCase()) + '|' + x.totUni + '|' + x.fk + '|' + x.frac;
-          const f = g[clave] || (g[clave] = { nombre: nom, cat: categoriaDe(it), total: 0, totUni: x.totUni, frac: x.frac, fk: x.fk, cant: 0, sinCant: false, kg: 0, pedidos: 0, preps: {}, notas: [] });
-          f.nombre = nom;                 // nos quedamos con la escritura más nueva
-          f.total += x.total;
-          if (x.cant == null) f.sinCant = true; else f.cant += x.cant;
-          f.pedidos++;
-          if (i === 0) { r = f; f.kg += kgDe(it); }   // cortes y notas van en la primera fila
+        /* UNA FILA POR PRODUCTO, sin repetidos (pedido de Matías, 24-dic-2026). Las presentaciones
+           (5 bolsas de 2 kg y 3 de 1 kg) no se mezclan: van adentro de la fila, en r.partes. */
+        const k = claves[nom] || (claves[nom] = claveProducto(nom));
+        const r = g[k] || (g[k] = { nombre: nom, cat: categoriaDe(it), totales: [], partes: [], kg: 0, pedidos: 0, _peds: [], preps: {}, notas: [] });
+        if (nom.length < r.nombre.length) r.nombre = nom;      // la escritura más corta: sin el peso de la caja
+        if (r._peds.indexOf(p) < 0) { r._peds.push(p); r.pedidos++; }
+        r.kg += kgDe(it);
+        partesLista(it, p).forEach((x) => {
+          let t = r.totales.find((y) => y.totUni === x.totUni);
+          if (!t) r.totales.push(t = { total: 0, totUni: x.totUni });
+          t.total = r2(t.total + x.total);
+          let f = r.partes.find((y) => y.totUni === x.totUni && y.fk === x.fk && y.frac === x.frac && (y.cant == null) === (x.cant == null));
+          if (!f) r.partes.push(f = { total: 0, totUni: x.totUni, frac: x.frac, fk: x.fk, cant: x.cant == null ? null : 0 });
+          f.total = r2(f.total + x.total);
+          if (x.cant != null) f.cant = r2(f.cant + x.cant);
         });
         /* CÓMO PREPARARLO. Es lo que convierte la comanda en una orden de
            trabajo: no alcanza con "10 kg de suprema", hace falta saber que 3 van
@@ -311,8 +338,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       });
     });
     const orden = ordenCategorias();
-    return Object.keys(g).map((k) => g[k]).map((r) => { if (r.sinCant) r.cant = null; return r; }).sort((a, b) =>
-      (posCat(orden, a.cat) - posCat(orden, b.cat)) || a.nombre.localeCompare(b.nombre, 'es') || (b.fk - a.fk));
+    return Object.keys(g).map((k) => g[k]).map((r) => { delete r._peds; r.partes.sort((a, b) => b.fk - a.fk); return r; }).sort((a, b) =>
+      (posCat(orden, a.cat) - posCat(orden, b.cat)) || a.nombre.localeCompare(b.nombre, 'es'));
   }
   // Filas ya ordenadas → grupos { cat, filas } en el mismo orden.
   function porCategoria(filas, catDe) {
@@ -502,14 +529,14 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
                   ${prepsHTML(r)}
                   ${notasHTML(r)}
                 </td>
-                <td class="pr-cant">${esc(totalTxt(r))}</td>
-                <td class="pr-frac">${esc(fracTxt(r))}</td>
-                <td class="pr-cant">${esc(cantNum(r))}</td>
+                <td class="pr-cant">${esc(totalFila(r))}</td>
+                <td class="pr-frac">${fracsFila(r).map((x) => `<div class="pr-pres">${esc(x)}</div>`).join('')}</td>
+                <td class="pr-cant">${cantsFila(r).map((x) => `<div class="pr-pres">${esc(x)}</div>`).join('')}</td>
                 <td class="small muted no-print">${r.pedidos}</td>
               </tr>`).join('')}`).join('')}</tbody></table>
             <div class="help no-print" style="padding:10px 18px;line-height:1.6">
-              Las cantidades se suman <b>por unidad y por presentación</b>: cajones, kilos y paquetes no se mezclan
-              en un solo número, y cada presentación del producto es su propia fila. <b>Kg</b> es el peso que informa el pedido, cuando lo trae.
+              Cada producto sale <b>una sola vez</b>, con el total. Si se pidió en varias presentaciones, van una debajo
+              de la otra en Fracción y Cantidad. <b>Kg</b> es el peso que informa el pedido, cuando lo trae.
             </div>
           </div>
         </div>
@@ -597,7 +624,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         cli: { font: { bold: true, sz: 12 }, fill: { fgColor: { rgb: 'FFF1E3' } } },
         info: { font: { color: { rgb: '444444' } }, fill: { fgColor: { rgb: 'FFF8F0' } }, alignment: { wrapText: true } },
         txt: { border: { bottom: borde }, alignment: { vertical: 'top', wrapText: true } },
-        num: { font: { bold: true }, border: { bottom: borde }, alignment: { horizontal: 'center', vertical: 'top' } },
+        num: { font: { bold: true }, border: { bottom: borde }, alignment: { horizontal: 'center', vertical: 'top', wrapText: true } },
         peso: { border: { bottom: { style: 'medium', color: { rgb: '333333' } } } },
       };
       function hoja(filas, anchos) {
@@ -626,7 +653,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         f1.push({ v: [g.cat, '', '', '', '', ''], estilo: st.cat, unir: true });
         g.filas.forEach((r) => {
           const extra = [prepsTxt(r), notasTxt(r)].filter(Boolean).join(' — ');
-          f1.push({ v: [r.nombre, totalTxt(r), fracTxt(r), r.cant == null ? '—' : r.cant, extra, r.pedidos],
+          f1.push({ v: [r.nombre, totalFila(r), fracsFila(r).join('\n'), r.partes.length === 1 && r.partes[0].cant != null ? r.partes[0].cant : cantsFila(r).join('\n'), extra, r.pedidos],
             estilos: [st.txt, st.num, st.num, st.num, st.txt, st.num] });
         });
       });

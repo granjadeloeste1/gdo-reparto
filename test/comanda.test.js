@@ -8,11 +8,19 @@ const { GDO } = panelConLista({ extra: ['js/views/produccion.js'] });
 const L = GDO.Lista, C = GDO._comanda;
 const op = (re) => { const o = L.opciones('mayorista').find((x) => re.test(x.nombre)); assert.ok(o, 'no está en la lista de ejemplo: ' + re); return o; };
 const r = (re, cant, mas) => Object.assign(L.renglon(op(re), cant), mas || {});
-const comanda = (pedidos) => plano(C.consolidar(pedidos));
+// Cada producto es UNA fila; sus presentaciones están en .partes.
+const comanda = (pedidos) => {
+  const com = plano(C.consolidar(pedidos));
+  assert.strictEqual(new Set(com.map((f) => f.nombre)).size, com.length, 'hay un producto repetido en la comanda');
+  return com;
+};
+const chata = (f, x) => Object.assign({}, f, x, { pedidos: f.pedidos, preps: f.preps, notas: f.notas });
 const fila = (com, nombre, frac) => {
-  const f = com.filter((x) => x.nombre === nombre && (frac === undefined || x.frac === frac));
-  assert.strictEqual(f.length, 1, 'esperaba una sola fila de ' + nombre + (frac !== undefined ? ' / ' + frac : '') + ' y hay ' + f.length);
-  return f[0];
+  const f = com.filter((x) => x.nombre === nombre);
+  assert.strictEqual(f.length, 1, 'esperaba una sola fila de ' + nombre + ' y hay ' + f.length);
+  const ps = f[0].partes.filter((x) => frac === undefined || x.frac === frac);
+  assert.strictEqual(ps.length, 1, 'esperaba una sola presentación de ' + nombre);
+  return chata(f[0], ps[0]);
 };
 
 test('el mismo producto de varios pedidos se suma en una sola fila', () => {
@@ -27,7 +35,7 @@ test('el mismo producto de varios pedidos se suma en una sola fila', () => {
   assert.strictEqual(pollo.total, 3); assert.strictEqual(pollo.totUni, 'cajón'); assert.strictEqual(pollo.cant, 3);
 });
 
-test('no se mezclan unidades: cajas y paquetes del mismo producto van en filas separadas', () => {
+test('no se mezclan unidades: cajas y paquetes del mismo producto, en una fila pero por separado', () => {
   const com = comanda([
     { lista: 'mayorista', items: [r(/^PAPA BASTON TRADICIONAL \(MCCAIN\) · /, 2)] },   // 2 paquetes de 2,5 kg
     { lista: 'mayorista', items: [r(/^PAPA BASTON TRADICIONAL \(MCCAIN\) X 15/, 1)] }, // 1 caja de 15 kg
@@ -60,7 +68,8 @@ test('la caja con el peso en el nombre: total en kilos y cantidad de cajas', () 
 test('si el peso de la pieza NO es el que dice el nombre, la fracción lo aclara', () => {
   // Una pieza de 3 kg de un producto cuyo nombre habla de 10 kg: no es "una pieza" a secas.
   const com = comanda([{ lista: 'mayorista', items: [{ producto: 'PRODUCTO DE PRUEBA X 10 KG', cantidad: 2, unidad: 'pieza', kg: 6 }] }]);
-  assert.deepStrictEqual([com[0].total, com[0].frac, com[0].cant], [6, 'pieza de 3 kg', 2]);
+  const x = com[0].partes[0];
+  assert.deepStrictEqual([x.total, x.frac, x.cant], [6, 'pieza de 3 kg', 2]);
 });
 
 test('minorista: los kilos se arman con las bolsas de la lista (7 kg de milanesa = una de 5 y una de 2)', () => {
@@ -83,7 +92,7 @@ test('un producto de la minorista y el mismo de la mayorista son el mismo produc
     { lista: 'minorista', items: [{ producto: 'Suprema', cantidad: 3, unidad: 'kg', precio: 10300 }] },
   ]);
   assert.ok(com.every((f) => f.nombre === 'SUPREMAS'));
-  assert.strictEqual(com.reduce((a, f) => a + f.total, 0), 13);
+  assert.strictEqual(com[0].totales[0].total, 13);
   assert.strictEqual(fila(com, 'SUPREMAS', '').total, 10);       // a granel, mayorista
   assert.strictEqual(fila(com, 'SUPREMAS', '3 kg').cant, 1);    // una bolsa de 3 kg, minorista
 });
@@ -107,7 +116,7 @@ test('la comanda sale en el orden de la lista de precios, y lo que no está en l
   ] }]);
   assert.deepStrictEqual(com.map((f) => f.cat), ['CAJONES DE POLLO', 'TROZADO DE POLLO FRESCO', 'TARTAS INDIVIDUALES', 'MILANESA DE SOJA', 'OTROS PRODUCTOS']);
   // La milanesa de soja por paquete: 3 paquetes, no 3 cajas.
-  const soja = com[3];
+  const soja = com[3].partes[0];
   assert.deepStrictEqual([soja.total, soja.totUni, soja.cant], [3, 'paquete', 3]);
 });
 
@@ -142,7 +151,7 @@ test('un producto repetido en dos categorías de la lista minorista cuenta una s
     { lista: 'minorista', items: [P.Lista.renglon(pieza, 2.5)] },
   ]));
   assert.strictEqual(com.length, 1);
-  assert.strictEqual(com[0].total, 7.5);
+  assert.strictEqual(com[0].totales[0].total, 7.5);
 });
 
 // Caso del 23-dic-2026: la misma suprema salía arriba y otra vez en "OTROS PRODUCTOS", en tres renglones.
@@ -167,9 +176,32 @@ test('la suprema Le Vida de 10 kg sale en un solo renglón, venga de donde venga
     it('SUPREMA CONGELADA LE VIDA - CAJA IQF X 15 KG (1 caja)', 'unidad'),
     it('BOCADITOS DE PRUEBA', 'kg'),
   ]));
-  assert.deepStrictEqual(com.map((f) => [f.nombre, f.cat, f.total, f.frac, f.cant]).sort(), [
+  assert.deepStrictEqual(com.map((f) => [f.nombre, f.cat, f.partes[0].total, f.partes[0].frac, f.partes[0].cant]).sort(), [
     ['BOCADITOS DE PRUEBA', 'CONGELADOS GRANGYS', 1, '', null],
     ['SUPREMA CONGELADA LE VIDA - CAJA IQF X 15 KG', 'SUPREMA CONGELADA', 30, 'caja', 2],
     ['SUPREMA CONGELADA LE VIDA IQF X 10 KG', 'SUPREMA CONGELADA', 50, 'paquete', 5],
   ]);
+});
+
+// Pedido de Matías (24-dic-2026): la comanda no puede tener productos repetidos de ningún tipo.
+test('el mismo producto escrito de varias formas y en varias presentaciones es un solo renglón', () => {
+  const it = (producto, unidad, cantidad, lista) => ({ lista: lista || 'minorista', items: [{ producto, unidad, cantidad }] });
+  const com = comanda([
+    it('ARROLLADOS CLASICOS DE POLLO', 'unidad', 15, 'mayorista'), it('ARROLLADOS CLASICOS DE POLLO (x1)', 'unidad', 1),
+    it('ARROLLADOS CLASICOS DE POLLO (Precio x unidad (CONGELADO))', 'unidad', 4, 'mayorista'),
+    it('MAPLE B1 X UNIDAD', 'maple', 1), it('MAPLE B1 X UNIDAD (1 maple)', 'unidad', 2),
+    it('MILANESAS DE POLLO (Suprema)', 'kg', 7), it('MILANESAS DE POLLO (Suprema)', 'kg', 2, 'mayorista'),
+    it('MILANESAS DE POLLO (Pata y Muslo)', 'kg', 1),
+  ]);
+  assert.deepStrictEqual(com.map((f) => [f.nombre, f.totales[0].total]).sort(), [
+    ['ARROLLADOS CLASICOS DE POLLO', 20], ['MAPLE B1 X UNIDAD', 3], ['MILANESAS DE POLLO (Pata y Muslo)', 1], ['MILANESAS DE POLLO (Suprema)', 9]]);
+  const mila = com.find((f) => /Suprema/.test(f.nombre));
+  assert.deepStrictEqual(mila.partes.map((x) => [x.frac, x.total, x.cant]), [['5 kg', 5, 1], ['2 kg', 2, 1], ['', 2, null]]);
+});
+test('ponerse al día: suma lo que falta, saca lo borrado, no toca lo viejo', () => {
+  const j = GDO.Store._juntarPedidos, p = (id, f, x) => Object.assign({ id, fechaEntrega: f, estado: 'pendiente' }, x);
+  const loc = [p('viejo', '2026-12-20'), p('a', '2026-12-24'), p('b', '2026-12-24')];
+  assert.strictEqual(j(loc, [p('a', '2026-12-24'), p('b', '2026-12-24')], '2026-12-24'), null);
+  const out = plano(j(loc, [p('a', '2026-12-26'), p('c', '2026-12-26')], '2026-12-24'));
+  assert.deepStrictEqual(out.map((x) => x.id + ' ' + x.fechaEntrega), ['viejo 2026-12-20', 'a 2026-12-26', 'c 2026-12-26']);
 });
