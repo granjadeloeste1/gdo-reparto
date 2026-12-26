@@ -5,6 +5,12 @@ window.GDO = window.GDO || {};
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+  // Imagen embebida segura para <img src>: SOLO dataURL de imagen (como las que
+  // saca la app: foto del ticket, comprobante, promos). Cualquier otra cosa (una
+  // URL, "javascript:", texto con comillas) se descarta: estos campos los puede
+  // haber escrito alguien de afuera y terminan dentro del HTML del panel.
+  const imgSegura = (s) => (typeof s === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '');
+
   // crea elementos desde HTML string
   function h(html) {
     const t = document.createElement('template');
@@ -141,7 +147,7 @@ window.GDO = window.GDO || {};
   function estadoChip(p) {
     if (!p) return '';
     if (esRetiro(p) && p.estado === 'entregado') return '<span class="chip chip-entreg">✓ Retirado</span>';
-    return ESTADO_CHIP[p.estado] || p.estado || '';
+    return ESTADO_CHIP[p.estado] || esc(p.estado || '');
   }
   const ROL_CHIP = {
     admin: '<span class="chip chip-rol">Administrador</span>',
@@ -307,7 +313,24 @@ window.GDO = window.GDO || {};
     }; });
   }
 
-  GDO.UI = { esc, h, toast, avisoRepetidos, specSegura, pagoInfo, pagoBox, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
+  /* Cartel fijo: la pantalla dejó de recibir datos. okTs = hora del último dato bueno; 0 = todo bien, se saca.
+     Quién lo prende: js/data.js (sincFalla). */
+  function avisoSinc(okTs) {
+    let n = document.getElementById('aviso-sinc');
+    if (!okTs) { if (n) n.remove(); return; }
+    const t = new Date(okTs), hora = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+    const sinRed = navigator.onLine === false;
+    if (!n) {
+      n = h('<div id="aviso-sinc" class="aviso-sinc no-print" role="alert"><span></span><button type="button" class="btn btn-sm">Recargar</button></div>');
+      n.querySelector('button').onclick = () => location.reload();
+      document.body.prepend(n);
+    }
+    n.querySelector('span').textContent = (sinRed ? '📵 Sin internet.' : '⚠️ Esta pantalla dejó de recibir los pedidos.')
+      + ' Lo que ves es de las ' + hora + ' y puede estar viejo.';
+    n.querySelector('button').style.display = sinRed ? 'none' : '';
+  }
+
+  GDO.UI = { esc, imgSegura, avisoSinc, h, toast, avisoRepetidos, specSegura, pagoInfo, pagoBox, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
     ESTADO_CHIP, ROL_CHIP, estadoChip, esRetiro, modalidadDe, modalidadChip, MODALIDAD_CHIP, MODALIDAD_T, tipoDe, TIPOS, TIPO_T, TIPO_IC, TIPO_CHIP, fechaEfectiva,
     vendedorDe, vendedorIdDe, vendedorChip, linkVendedor, deVendedor, vendedorForzado, vendedoresLista, selectVendedor };
 })();

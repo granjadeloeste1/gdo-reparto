@@ -13,6 +13,13 @@ service cloud.firestore {
     // ║   3) Recién entonces publicar estas reglas.                             ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
+    // ORDEN PARA PUBLICAR ESTA VERSIÓN (26-dic-2026): primero
+    // tienen que estar EN VIVO las páginas nuevas de gdo-tienda (seguir.html,
+    // juego.html) y de gdo-reparto (js/data.js publica /seguimiento). Recién
+    // después se pegan estas reglas en la consola. Las páginas nuevas funcionan
+    // con las reglas viejas y con estas; las viejas NO con estas (el juego y el
+    // ETA del seguimiento). Pruebas: test/reglas/ (corren solas en GitHub).
+
     // ───────── Identidad ─────────
     // PERSONAL (staff): su UID de Firebase Auth figura en la lista blanca /staff.
     // Antes "staff" = cualquiera no-anónimo; YA NO alcanza, porque los SOCIOS del
@@ -40,6 +47,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/Staff/$(request.auth.uid)).data.get('rol', 'admin') == 'admin';
     }
 
+    // Rol del personal tal como figura en /Staff (sin campo = 'admin', ver arriba).
+    // Solo tiene sentido después de isStaff().
+    function rolStaff() {
+      return get(/databases/$(database)/documents/Staff/$(request.auth.uid)).data.get('rol', 'admin');
+    }
+
     // CRM (ficha de clientes): el admin siempre; el resto del personal solo si su
     // doc en /Staff tiene  crm: true. Ver la nota completa en /crm_clientes.
     function puedeCRM() {
@@ -65,8 +78,8 @@ service cloud.firestore {
 
        Qué se exige:
        · que solo cambien 'puntos' y 'ultimoTicket' (nada de nombre, DNI, etc.);
-       · que 'ultimoTicket' apunte a un /tickets que se crea en este mismo commit
-         (getAfter), sea de ESTE socio y lo esté cargando ESTE empleado;
+       · que 'ultimoTicket' apunte a un /tickets que NO existía y se crea en este
+         mismo commit (con uno ya cargado se podían repetir los puntos), sea de ESTE socio y lo esté cargando ESTE empleado;
        · que los puntos sumados sean EXACTAMENTE los del ticket — ni uno más.
        La foto y la cuenta puntos↔monto las valida la regla de /tickets. */
     function ticketDelCommit() {
@@ -75,6 +88,7 @@ service cloud.firestore {
     function creditoConTicket(uid) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['puntos', 'ultimoTicket'])
         && request.resource.data.ultimoTicket is string
+        && !exists(/databases/$(database)/documents/tickets/$(request.resource.data.ultimoTicket))
         && existsAfter(/databases/$(database)/documents/tickets/$(request.resource.data.ultimoTicket))
         && ticketDelCommit().clienteUid == uid
         && ticketDelCommit().por == request.auth.uid
@@ -163,10 +177,29 @@ service cloud.firestore {
         && simple(d, 'creado', 20) && simple(d, 'ts', 20);
     }
 
-    function pedidoTiendaValido() {
+    // Código de descuento: existe, mismo %, activo, sin vencer y, si es PERSONAL,
+    // con el teléfono de su dueño. Los mismos controles que hace la tienda
+    // (descuentos.js: validar), acá del lado del servidor. El margen de 27 h es
+    // el resto del día en Argentina (UTC-3).
+    function descuentoValido(d) {
+      let cod = d.descuento.codigo;
+      let c = get(/databases/$(database)/documents/descuentos/$(cod)).data;
+      let v = c.get('vence', '');
+      return cod is string && cod.size() > 0 && cod.size() <= 30
+        && d.descuento.pct == c.pct
+        && c.get('activo', true) != false
+        && (v == null || !(v is string) || !v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            || request.time < timestamp.date(int(v.split('-')[0]), int(v.split('-')[1]), int(v.split('-')[2])) + duration.value(27, 'h'))
+        && (c.get('tipo', '') != 'personal' || !(c.get('tel8', '') is string) || c.get('tel8', '') == ''
+            || d.telefono.replace('[^0-9]', '').matches('^[0-9]*' + c.tel8 + '$'));
+    }
+
+    function pedidoTiendaValido(idDoc) {
       let d = request.resource.data;
       return d.origen == 'tienda'
         && pedidoTiendaCampos(d)
+        && d.get('id', '') in ['', idDoc]
+        && d.get('prioridad', 'normal') == 'normal'
         && d.estado == 'pendiente'
         && d.rutaId == null
         && d.creadoPor == null
@@ -182,12 +215,9 @@ service cloud.firestore {
         && (!('puntos' in d) || d.puntos == 0)
         && (!('puntosAcreditados' in d) || d.puntosAcreditados == false)
         // Anti-estafa: si el pedido trae un CÓDIGO DE DESCUENTO, el código tiene
-        // que existir y el % tiene que ser el del código real (el cliente no
-        // puede inventarse un 50%). El resto (vencido, ya usado) lo revisa el panel.
-        && (!('descuento' in d) || d.descuento == null || (
-              d.descuento.codigo is string && d.descuento.codigo.size() <= 30
-              && exists(/databases/$(database)/documents/descuentos/$(d.descuento.codigo))
-              && d.descuento.pct == get(/databases/$(database)/documents/descuentos/$(d.descuento.codigo)).data.pct));
+        // que existir, el % tiene que ser el del código real (el cliente no puede
+        // inventarse un 50%) y tiene que estar vigente (ver descuentoValido).
+        && (!('descuento' in d) || d.descuento == null || descuentoValido(d));
     }
 
     // ───────── Lista blanca de personal ─────────
@@ -204,10 +234,48 @@ service cloud.firestore {
     }
 
     // ───────── Datos internos: SOLO personal ─────────
-    match /users/{id}          { allow read, write: if isStaff(); }
-    match /vehiculos/{id}       { allow read, write: if isStaff(); }
-    match /notificaciones/{id}  { allow read, write: if isStaff(); }
-    match /meta/{id}            { allow read, write: if isStaff(); }
+    // Perfiles de la app (nombre, roles de PANTALLA, comisiones). Antes cualquier
+    // staff los escribía: un repartidor podía ponerse roles: ['admin'] y la app
+    // le mostraba todo (las reglas igual miran /Staff, pero muchas colecciones
+    // solo piden isStaff). Ahora escribe el ADMIN, salvo dos cosas que hace la
+    // propia app al primer ingreso (Store.login en js/data.js):
+    //  · crear SU perfil (id = su UID) como repartidor;
+    //  · anotar SU UID en el perfil que tiene SU email.
+    // (y la limpieza vieja de un campo 'pass', que solo puede BORRARLO).
+    match /users/{id} {
+      allow read: if isStaff();
+      allow create, update, delete: if isAdmin();
+      allow create: if isStaff() && id == request.auth.uid
+                       && request.resource.data.keys().hasOnly(['id', 'uid', 'nombre', 'email', 'roles', 'activo'])
+                       && request.resource.data.uid == request.auth.uid
+                       && request.resource.data.roles == ['repartidor'];
+      allow update: if isStaff()
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid'])
+                       && request.resource.data.uid == request.auth.uid
+                       && request.auth.token.email is string
+                       && resource.data.get('email', '').lower() == request.auth.token.email.lower();
+      allow update: if isStaff()
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pass'])
+                       && !('pass' in request.resource.data);
+    }
+    // Vehículos: los ve todo el personal (el chofer ve el suyo); los toca el admin.
+    match /vehiculos/{id} {
+      allow read:  if isStaff();
+      allow write: if isAdmin();
+    }
+    // Avisos: cualquiera del personal le avisa a otro y borra o marca leídos los
+    // suyos, pero nadie que no sea admin le cambia el texto a uno ya mandado.
+    match /notificaciones/{id} {
+      allow read, create, delete: if isStaff();
+      allow update: if isAdmin()
+                    || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leida']));
+    }
+    // meta: la lista de precios (con costos) y el candado de la siembra inicial.
+    // Solo admin. Todo el personal lee 'init': la app lo mira al arrancar.
+    match /meta/{id} {
+      allow read:  if isAdmin() || (id == 'init' && isStaff());
+      allow write: if isAdmin();
+    }
 
     // CRM: ficha comercial del cliente (tipo, notas, recordatorios, "ya lo
     // contacté"). NO confundir con /clientes, que es la del socio del GDO CLUB.
@@ -238,11 +306,15 @@ service cloud.firestore {
     }
 
     // ───────── Códigos de descuento ─────────
-    // El id del documento ES el código (VOLVE10, VOLVE-JUAN-7K3). La tienda
+    // El id del documento ES el código (VOLVE10, VOLVE-7K3QM9XA). La tienda
     // busca UNO por su nombre para validarlo antes de mandar el pedido: get
     // público, como el seguimiento (hay que saber el código para leerlo), pero
     // NO puede listar los demás. El personal los ve todos: hacen falta al cargar
     // un pedido desde el panel.
+    // OJO: el doc de un código PERSONAL lleva clienteNombre y tel8; lo puede leer
+    // quien tenga el código (el propio cliente). Por eso los personales nuevos
+    // son VOLVE-<8 al azar> (no se pueden adivinar). Los viejos VOLVE-NOMBRE-XXX
+    // sí: conviene pausarlos y mandar uno nuevo si todavía importan.
     // Crear/editar: quien maneja Promos. Los códigos PERSONALES también los crea
     // quien tiene el CRM: se generan desde la ficha del cliente que se está yendo.
     match /descuentos/{id} {
@@ -256,18 +328,44 @@ service cloud.firestore {
     // ───────── Pedidos ─────────
     // get: el cliente final ve SU pedido por el link de seguimiento (id de 128
     //      bits, no adivinable). create: personal (cualquier origen) o tienda
-    //      (anónimo/socio) si pasa la validación. resto: solo personal.
+    //      (anónimo/socio) si pasa la validación. list/update: personal.
+    // delete: el ADMIN; el vendedor y el cajero solo un pedido que todavía está
+    //      pendiente y sin ruta (corregir una carga). El repartidor no borra.
     match /pedidos/{id} {
       allow get: if true;
-      allow create: if isStaff() || (request.auth != null
-                        && id.matches('^[A-Za-z0-9_-]{1,64}$') && pedidoTiendaValido());
-      allow list, update, delete: if isStaff();
+      // El repartidor marca entregas (update) pero no carga pedidos nuevos.
+      allow create: if (isStaff() && rolStaff() != 'repartidor')
+                    || (request.auth != null
+                        && id.matches('^[A-Za-z0-9_-]{1,64}$') && pedidoTiendaValido(id));
+      allow list, update: if isStaff();
+      allow delete: if isAdmin()
+                    || (isStaff() && rolStaff() in ['vendedor', 'cajero']
+                        && resource.data.get('estado', '') == 'pendiente'
+                        && resource.data.get('rutaId', null) == null);
     }
 
     // ───────── Rutas ─────────
+    // SOLO personal. Antes tenía get público (para el seguimiento) y la ruta
+    // trae los ids de los pedidos de todas las paradas: con un link de
+    // seguimiento se sacaban nombre, teléfono y dirección de toda la ruta.
     match /rutas/{id} {
-      allow get: if true;
-      allow list, create, update, delete: if isStaff();
+      // Armar y borrar rutas: el admin. El resto solo ACTUALIZA una que ya existe
+      // (el chofer su avance; el vendedor o cajero, al sacar un pedido).
+      allow read, update: if isStaff();
+      allow create, delete: if isAdmin();
+    }
+
+    // Copia PÚBLICA de la ruta para el link de seguimiento (la escribe la app de
+    // reparto: publicarSeguimiento en js/data.js). Sin datos personales: chofer,
+    // depósito, demoras y paradas como fichas SHA-256 + estado + coords ~100 m.
+    match /seguimiento/{id} {
+      allow get:  if true;
+      allow list: if isStaff();
+      allow create, update: if isStaff()
+                       && request.resource.data.keys().hasOnly(['estado', 'origen', 'choferPos', 'demoraDefaultMin', 'paradas', 'actualizado'])
+                       && request.resource.data.paradas is list
+                       && request.resource.data.paradas.size() <= 200;
+      allow delete: if isAdmin();
     }
 
     // ═══════════════════════ CLUB GDO ═══════════════════════
@@ -275,15 +373,29 @@ service cloud.firestore {
     // saldo y PIDE canjes. Sumar/restar puntos = SOLO personal (acreditación por
     // entrega o carga manual), y queda registrado en /puntos_log.
 
+    // Contador del número de socio (ver /club_config).
+    function contador() { return /databases/$(database)/documents/club_config/contador; }
+
     // Perfil + saldo del socio (doc ID = UID de Firebase Auth del socio).
     match /clientes/{uid} {
       allow get:    if isOwner(uid) || isStaff();
-      allow list:   if isStaff();
+      // La lista completa trae DNI y teléfono de todos: el repartidor no la
+      // necesita (lee UN socio por su id al acreditar, eso es 'get').
+      allow list:   if isStaff() && rolStaff() != 'repartidor';
       // Alta: el propio socio, arrancando SIEMPRE en 0 puntos. O el personal.
       // REFERIDOS: si el alta trae 'referidoPor' (el N° del socio que lo invitó),
       // tiene que ser un número de socio ANTERIOR al propio. No hace falta que
       // exista: si no existe, simplemente nadie cobra.
-      allow create: if isStaff() || (isOwner(uid) && request.resource.data.puntos == 0
+      // N° DE SOCIO: el que deja el contador en ESTE MISMO commit (club.html
+      // crearSocio lo suma en la misma transacción), así nadie se elige un número.
+      // Las cuentas MAYORISTAS (link de vendedor) no son socios: van con
+      // nroSocio 0 y tipo 'mayorista'. 'juegoIlimitado' lo marca solo un admin.
+      allow create: if isAdmin() || (isOwner(uid) && request.resource.data.puntos == 0
+                        && !('juegoIlimitado' in request.resource.data)
+                        && ((request.resource.data.nroSocio == 0 && request.resource.data.get('tipo', '') == 'mayorista')
+                            || (request.resource.data.nroSocio is int
+                                && request.resource.data.nroSocio == getAfter(contador()).data.n
+                                && (!exists(contador()) || get(contador()).data.n != getAfter(contador()).data.n)))
                         && (!('referidoPor' in request.resource.data)
                             || (request.resource.data.referidoPor is int
                                 && request.resource.data.referidoPor > 0
@@ -304,7 +416,12 @@ service cloud.firestore {
                     || (isStaff() && creditoPorReferido(uid))
                     || (isOwner(uid)
                         && request.resource.data.get('referidoPor', 0) == resource.data.get('referidoPor', 0)
-                        && request.resource.data.nroSocio == resource.data.nroSocio
+                        && request.resource.data.get('nroSocio', null) == resource.data.get('nroSocio', null)
+                        // El DNI es la llave del límite diario del juego: se carga una vez
+                        // y después lo corrige un admin.
+                        && (request.resource.data.get('dni', null) == resource.data.get('dni', null)
+                            || resource.data.get('dni', '') in ['', null])
+                        && request.resource.data.get('juegoIlimitado', null) == resource.data.get('juegoIlimitado', null)
                         && request.resource.data.puntos is int
                         && request.resource.data.puntos >= 0
                         && request.resource.data.puntos <= resource.data.puntos);
@@ -324,7 +441,10 @@ service cloud.firestore {
       allow update: if isOwner(uid) && request.resource.data.ts == request.time
                        && (resource.data.ts.year() != request.time.year()
                            || resource.data.ts.month() != request.time.month());
-      allow delete: if isStaff();
+      // El socio lo borra SOLO si en el mismo commit se va su cuenta entera
+      // (baja de datos). Si pudiera borrarlo suelto, canjearía dos veces en el mes.
+      allow delete: if isStaff()
+                    || (isOwner(uid) && !existsAfter(/databases/$(database)/documents/clientes/$(uid)));
     }
 
     // Contador del NÚMERO DE SOCIO (cosmético, NO es dinero). El alta de un socio
@@ -334,8 +454,15 @@ service cloud.firestore {
       allow read:   if request.auth != null;
       // El branch de admin cubre el toggle de flags (ej. canjeActivo); el otro
       // branch es el contador del nº de socio que incrementa en el alta (+1).
-      allow create: if isAdmin() || (request.auth != null && request.resource.data.n == 1);
-      allow update: if isAdmin() || (request.auth != null && request.resource.data.n == resource.data.n + 1);
+      // Fuera del admin, SOLO el doc 'contador' y SOLO con el campo n. Antes
+      // cualquiera logueado podía crear/pisar cualquier doc (p. ej. 'flags')
+      // mientras pusiera n == 1.
+      allow create: if isAdmin() || (request.auth != null && id == 'contador'
+                       && request.resource.data.keys().hasOnly(['n'])
+                       && request.resource.data.n == 1);
+      allow update: if isAdmin() || (request.auth != null && id == 'contador'
+                       && request.resource.data.keys().hasOnly(['n'])
+                       && request.resource.data.n == resource.data.n + 1);
       allow delete: if isAdmin();
     }
 
@@ -422,6 +549,12 @@ service cloud.firestore {
       // de más de 30 días ya no se acepta en el mostrador.
       allow update: if isStaff() && resource.data.usado == false && request.resource.data.usado == true
                        && resource.data.venceMs > request.time.toMillis();
+      // BAJA DE CUENTA (club.html eliminarMiCuenta): el socio anonimiza SUS vouchers
+      // (borra nombre y N° de socio) sin tocar nada más. Antes se rechazaba.
+      allow update: if request.auth != null && resource.data.clienteUid == request.auth.uid
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['socioNombre', 'socioNro'])
+                       && request.resource.data.socioNombre == ''
+                       && request.resource.data.socioNro == 0;
       // Borrar un canje (registro de voucher) = solo admin. El cajero solo lo marca usado.
       allow delete: if isAdmin();
     }
@@ -446,7 +579,8 @@ service cloud.firestore {
                        && request.resource.data.clienteUid == request.auth.uid
                        && request.resource.data.estado == 'pendiente'
                     );
-      allow delete: if isStaff();
+      // El propio socio también (baja de cuenta): el id del doc es su uid.
+      allow delete: if isStaff() || isOwner(id);
     }
 
     // Auditoría de movimientos de puntos: INMUTABLE. La escribe solo el personal.
@@ -553,8 +687,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Solo personal: el id lleva el DNI del jugador (antes lo leía cualquiera
+    // logueado, incluso anónimo). El socio no lo necesita.
     match /juego_dias/{id} {
-      allow read:   if isStaff() || request.auth != null;
+      allow read:   if isStaff();
       allow create: if isStaff();
       allow update, delete: if isAdmin();
     }
@@ -587,28 +723,33 @@ service cloud.firestore {
                        && request.resource.data.objetivoMs == resource.data.objetivoMs
                        && request.resource.data.clienteUid == resource.data.clienteUid;
 
-      // (2) FRENAR — el socio pasa 'jugando' → 'jugada' informando su tiempo.
-      //     ACÁ ESTÁ EL ANTI-TRAMPA: el tiempo declarado se contrasta contra lo que
-      //     midió el SERVIDOR (request.time - inicioTs). No puede declarar menos de
-      //     lo que realmente tardó, y se le permite hasta 2 s de más por la latencia
-      //     de red. Cambiar la hora del celular no sirve: ninguna de las dos puntas
-      //     de la medición la pone el celular.
-      //     Y 'gano' no lo decide el navegador: la regla exige que sea exactamente
-      //     la comparación contra el objetivo del día, truncando a la centésima.
+      // (2) FRENAR — el socio pasa 'jugando' → 'jugada' y el servidor sella el
+      //     fin con request.time. NADA MÁS: el navegador ya no declara su tiempo.
+      //     (Antes declaraba tiempoMs y se aceptaba hasta 2 s de diferencia con
+      //     lo medido: frenando en cualquier momento entre el objetivo y 2 s
+      //     después y declarando el objetivo, se ganaba siempre.)
       allow update: if request.auth != null
                        && resource.data.clienteUid == request.auth.uid
                        && resource.data.estado == 'jugando'
                        && request.resource.data.estado == 'jugada'
-                       && request.resource.data.tiempoMs is int
-                       && request.resource.data.tiempoMs >= 0
-                       && request.resource.data.tiempoMs <= request.time.toMillis() - resource.data.inicioTs.toMillis()
-                       && request.resource.data.tiempoMs >= request.time.toMillis() - resource.data.inicioTs.toMillis() - 2000
                        && request.resource.data.finTs == request.time
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'finTs']);
+
+      // (3) CERRAR — escribir el resultado. Lo único aceptado es la cuenta del
+      //     SERVIDOR: tiempoMs = finTs − inicioTs (las dos puntas las puso
+      //     request.time) y gano = acierto exacto truncando a la centésima. Como
+      //     no hay nada que elegir, lo puede hacer el socio o el personal, una
+      //     sola vez (si ya tiene tiempoMs no se toca).
+      allow update: if request.auth != null
+                       && (resource.data.clienteUid == request.auth.uid || isStaff())
+                       && resource.data.estado == 'jugada'
+                       && !('tiempoMs' in resource.data)
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tiempoMs', 'gano'])
+                       && request.resource.data.tiempoMs is int
+                       && request.resource.data.tiempoMs == resource.data.finTs.toMillis() - resource.data.inicioTs.toMillis()
                        && request.resource.data.gano == (
                             (request.resource.data.tiempoMs / 10) == (resource.data.objetivoMs / 10)
-                          )
-                       && request.resource.data.objetivoMs == resource.data.objetivoMs
-                       && request.resource.data.clienteUid == resource.data.clienteUid;
+                          );
 
       // Marcar el premio como entregado en el mostrador: solo personal, una vez.
       allow update: if isStaff()
@@ -616,6 +757,16 @@ service cloud.firestore {
                        && resource.data.gano == true
                        && resource.data.premioEntregado == false
                        && request.resource.data.premioEntregado == true;
+
+      // BAJA DE CUENTA: el socio borra su nombre, N° y DNI de una partida suya ya
+      // cerrada. Nada más (el resultado no cambia).
+      allow update: if request.auth != null
+                       && resource.data.clienteUid == request.auth.uid
+                       && 'tiempoMs' in resource.data
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['socioNombre', 'socioNro', 'dni'])
+                       && request.resource.data.get('socioNombre', '') == ''
+                       && request.resource.data.get('socioNro', 0) == 0
+                       && request.resource.data.get('dni', '') == '';
 
       allow delete: if isAdmin();
     }

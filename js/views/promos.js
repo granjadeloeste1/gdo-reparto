@@ -117,7 +117,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       <div class="help" style="margin-bottom:10px">${activas} activa${activas === 1 ? '' : 's'} de ${cache.length} · el cliente las ve en este orden</div>
       <div class="promo-grid">${cache.map((p, i) => `
         <div class="promo-card ${p.activo ? '' : 'off'}">
-          <div class="promo-img"><img src="${p.img}" alt="${esc(p.titulo || 'promo')}"/></div>
+          <div class="promo-img"><img src="${esc(GDO.UI.imgSegura(p.img))}" alt="${esc(p.titulo || 'promo')}"/></div>
           <div class="promo-tx">
             <b>${esc(p.titulo || 'Sin título')}</b>
             <span>${kb(p.img)} KB${p.link ? ' · con link' : ''}</span>
@@ -174,7 +174,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             <input type="file" id="pm-file" accept="image/*"/>
             <span class="help" id="pm-info">${p ? 'Ya tiene una imagen cargada (' + kb(p.img) + ' KB). Elegí otra solo si querés reemplazarla.' : 'JPG o PNG. Se comprime sola.'}</span></div>
           <div class="field col-2" style="align-items:center">
-            <div class="promo-prev" id="pm-prev" style="${img ? '' : 'display:none'}"><img id="pm-img" src="${img || ''}" alt=""/></div>
+            <div class="promo-prev" id="pm-prev" style="${img ? '' : 'display:none'}"><img id="pm-img" src="${esc(GDO.UI.imgSegura(img))}" alt=""/></div>
           </div>
           <div class="field col-2"><label>Título (para vos, no se muestra al cliente)</label>
             <input id="pm-tit" value="${esc(p ? (p.titulo || '') : '')}" placeholder="Ej: Promo milanesas — semana del 1/9"/></div>

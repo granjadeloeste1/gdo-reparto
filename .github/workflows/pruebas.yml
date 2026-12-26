@@ -1,0 +1,30 @@
+# Corre las pruebas con cada cambio que se sube. Si algo falla, GitHub lo marca en
+# rojo y manda un mail. Los cambios grandes van primero a una rama: se miran las
+# pruebas y recién después pasan a main (main es lo que está publicado).
+name: Pruebas
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm test
+  reglas:
+    # Reglas de la base contra un simulador: no toca la base real ni usa claves.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+        working-directory: test/reglas
+      - run: npm test
+        working-directory: test/reglas

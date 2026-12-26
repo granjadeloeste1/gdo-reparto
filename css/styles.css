@@ -853,3 +853,8 @@ textarea{resize:vertical;min-height:74px}
   .px-precios{width:100%}
 }
 .px-precios:empty{display:none}
+
+/* Cartel fijo "lo que ves puede estar viejo" (GDO.UI.avisoSinc) */
+.aviso-sinc{position:sticky;top:0;z-index:9999;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;
+  background:#b32020;color:#fff;font-weight:600;font-size:14px;line-height:1.35;padding:calc(9px + env(safe-area-inset-top)) 14px 9px}
+.aviso-sinc .btn{background:#fff;color:#7a1414}

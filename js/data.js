@@ -11,8 +11,9 @@ window.GDO = window.GDO || {};
   const SKEY = 'gdo_reparto_session';
   const INBOX = 'gdo_reparto_inbox'; // cola de pedidos entrantes desde la tienda online
   // ID imposible de adivinar: 128 bits de azar CRIPTOGRÁFICO. Es importante
-  // porque /pedidos y /rutas tienen lectura por-id pública (link de seguimiento
-  // del cliente), así que el id ES la "contraseña" del documento. Math.random
+  // porque /pedidos tiene lectura por-id pública (link de seguimiento del
+  // cliente), así que el id ES la "contraseña" del documento. (/rutas ya NO es
+  // pública: el cliente lee /seguimiento, ver publicarSeguimiento.) Math.random
   // (lo que había antes) era corto y predecible: se podía adivinar/enumerar y
   // robar datos del cliente. Caemos a Math.random combinado solo en navegadores
   // muy viejos sin crypto. Mismo criterio que ya usa la tienda.
@@ -57,20 +58,94 @@ window.GDO = window.GDO || {};
     Object.keys(srv).forEach((id) => { cambio = true; out.push(srv[id]); });
     return cambio ? out : null;
   }
+  /* ¿LO QUE SE VE ESTÁ AL DÍA? (auditoría dic-2026). Una pestaña abierta muchas horas podía perder el
+     permiso para leer la base y seguir mostrando los pedidos de antes, sin decir nada. Ahora:
+     · si se corta la escucha de pedidos, rutas o usuarios, o dos revisiones seguidas no llegan al
+       servidor, aparece un cartel fijo con la hora del último dato bueno y el botón Recargar;
+     · si la base rechaza un cambio, se avisa en el momento (antes parecía guardado). */
+  const sinc = { okTs: Date.now(), roto: false, fallas: 0 };
+  function pintarSinc() {
+    const mal = !_saliendo && (sinc.roto || sinc.fallas >= 2);
+    if (GDO.UI && GDO.UI.avisoSinc) GDO.UI.avisoSinc(mal ? sinc.okTs : 0);
+  }
+  function sincOk() { sinc.okTs = Date.now(); sinc.fallas = 0; pintarSinc(); }
+  function sincFalla(definitiva) { if (definitiva) sinc.roto = true; else sinc.fallas++; pintarSinc(); }
+  let _avisoGuardar = 0;
+  function cuidar(promesa, coll) {
+    if (!promesa || !promesa.catch) return;
+    promesa.catch((e) => {
+      console.warn('[GDO] no se guardó en ' + coll, e && e.code);
+      if (coll === 'notificaciones' || _saliendo || Date.now() - _avisoGuardar < 4000) return;
+      _avisoGuardar = Date.now();
+      if (GDO.UI && GDO.UI.toast) GDO.UI.toast('⚠️ Ese cambio NO se guardó. Recargá la pantalla y probá de nuevo.', 'err');
+    });
+  }
   function fsSet(coll, obj) {
     if (!fsOn() || !obj || !obj.id) return;
-    try { GDO.FB.db.collection(coll).doc(obj.id).set(fsClean(obj)); } catch (e) {}
+    try { cuidar(GDO.FB.db.collection(coll).doc(obj.id).set(fsClean(obj)), coll); } catch (e) {}
+    if (coll === 'rutas') publicarSeguimiento(obj);
   }
   // Escribe SOLO los campos que cambiaron (merge). Así un pedido abierto en otro aparato con una copia
   // vieja no pisa lo que sumó el bot mientras tanto (caso Nachito 2-dic-2026: el bot le sumó 4 kg de
   // milanesas a las 00:00 y al ubicar el pedido a mano el panel guardó los productos de antes).
   function fsMerge(coll, id, cambios) {
     if (!fsOn() || !id || !cambios || !Object.keys(cambios).length) return;
-    try { GDO.FB.db.collection(coll).doc(id).set(fsClean(Object.assign({ id: id }, cambios)), { merge: true }); } catch (e) {}
+    try { cuidar(GDO.FB.db.collection(coll).doc(id).set(fsClean(Object.assign({ id: id }, cambios)), { merge: true }), coll); } catch (e) {}
   }
   function fsDel(coll, id) {
     if (!fsOn() || !id) return;
-    try { GDO.FB.db.collection(coll).doc(id).delete(); } catch (e) {}
+    try { cuidar(GDO.FB.db.collection(coll).doc(id).delete(), coll); } catch (e) {}
+    if (coll === 'rutas') { try { GDO.FB.db.collection('seguimiento').doc(id).delete().catch(() => {}); } catch (e) {} }
+  }
+
+  /* ----- COPIA PÚBLICA DE LA RUTA PARA EL SEGUIMIENTO DEL CLIENTE -----
+     El link "seguí tu pedido" lo abre cualquiera que lo tenga. Antes leía la
+     ruta entera (/rutas): con eso se veían los ids de los pedidos de TODAS las
+     paradas, y con cada id, nombre, teléfono y dirección de otros clientes.
+     Ahora /rutas es solo del personal y el cliente lee /seguimiento/{rutaId},
+     que tiene SOLO lo necesario para el mapa y el horario estimado:
+       · posición del chofer, depósito y demoras;
+       · las paradas EN ORDEN, cada una con una "ficha" = primeros 16 caracteres
+         del SHA-256 del id del pedido (no se puede volver al id), su estado y
+         coordenadas redondeadas a ~100 m.
+     Sin nombres, teléfonos, direcciones ni ids. Se reescribe sola cada vez que
+     se guarda la ruta o el chofer manda su GPS. */
+  const _fichas = new Map();
+  function fichaDe(id) {
+    if (_fichas.has(id)) return Promise.resolve(_fichas.get(id));
+    const sub = (self.crypto || window.crypto || {}).subtle;
+    if (!sub || !window.TextEncoder) return Promise.resolve(null);
+    return sub.digest('SHA-256', new TextEncoder().encode(String(id))).then((buf) => {
+      const a = new Uint8Array(buf);
+      let h = '';
+      for (let i = 0; i < 8; i++) h += a[i].toString(16).padStart(2, '0');
+      _fichas.set(id, h);
+      return h;
+    }).catch(() => null);
+  }
+  const redondo = (n) => (n == null || !isFinite(n) ? null : Math.round(Number(n) * 1000) / 1000);
+  function publicarSeguimiento(r) {
+    if (!fsOn() || !r || !r.id) return;
+    const ids = ((r.orden && r.orden.length ? r.orden : r.pedidoIds) || []).slice(0, 200);
+    const prog = r.progreso || {}, dem = r.demoraPorId || {}, coords = r.coords || {};
+    Promise.all(ids.map(fichaDe)).then((fichas) => {
+      if (fichas.some((t) => !t)) return;              // navegador sin crypto: no publicamos nada
+      const paradas = ids.map((pid, i) => {
+        const p = (db && db.pedidos || []).find((x) => x.id === pid);
+        const c = coords[pid] || (p && p.lat != null ? { lat: p.lat, lng: p.lng } : null);
+        return { t: fichas[i], est: String(prog[pid] || ''), dem: typeof dem[pid] === 'number' ? dem[pid] : null,
+          lat: c ? redondo(c.lat) : null, lng: c ? redondo(c.lng) : null };
+      });
+      const o = r.origen && r.origen.lat != null ? { lat: Number(r.origen.lat), lng: Number(r.origen.lng) } : null;
+      // Terminado el reparto, la posición del chofer deja de ser pública.
+      const cp = r.estado !== 'finalizada' && r.choferPos && r.choferPos.lat != null
+        ? { lat: Number(r.choferPos.lat), lng: Number(r.choferPos.lng), ts: Number(r.choferPos.ts) || Date.now() } : null;
+      const doc = { estado: String(r.estado || ''), origen: o, choferPos: cp,
+        demoraDefaultMin: typeof r.demoraDefaultMin === 'number' ? r.demoraDefaultMin : 0,
+        paradas, actualizado: Date.now() };
+      // Con las reglas viejas (antes de publicar las nuevas) esto se rechaza: no pasa nada.
+      return GDO.FB.db.collection('seguimiento').doc(r.id).set(doc);
+    }).catch(() => {});
   }
 
   // Emails que entran como ADMINISTRADORES al auto-crear su perfil la primera
@@ -238,7 +313,9 @@ window.GDO = window.GDO || {};
     return /^(timbre|tbre|dto|dpto|depto|departamento|piso|casa|ph|fondo|local|lote|uf)(?![a-z])/i.test(t) ? t : 'Timbre/Dto ' + t;
   }
   GDO.partirTimbre = partirTimbre; GDO.timbreTxt = timbreTxt;
+  let _saliendo = false;   // cerrando sesión: no volver a guardar datos en el celular
   function persist(d) {
+    if (_saliendo) { try { sessionStorage.removeItem(SKEY); } catch (e) {} return; }
     // Los DATOS van a localStorage SIN la sesión; la SESIÓN va aparte, a sessionStorage.
     try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, d, { session: null }))); } catch (e) {}
     try { sessionStorage.setItem(SKEY, JSON.stringify((d && d.session) || null)); } catch (e) {}
@@ -355,21 +432,32 @@ window.GDO = window.GDO || {};
        00:14, a la 1:20 no estaba en la pantalla). Cada 3 minutos, y al volver a la pestaña, se preguntan
        los pedidos de hoy en adelante y se corrige lo que falte. Son pocos: no pesa. */
     let alDiaTs = 0;
+    const inicio = Date.now();
+    // La revisión no llegó al servidor: se prueba otra vez enseguida, y a la segunda se avisa.
+    const noLlego = (e) => {
+      const negado = e && (e.code === 'permission-denied' || e.code === 'unauthenticated');
+      sincFalla(false);
+      if (negado) console.warn('[GDO] la base rechazó la lectura', e.code);
+      if (sinc.fallas < 2) setTimeout(() => { alDiaTs = 0; ponerseAlDia(); }, 15000);
+    };
     const ponerseAlDia = async () => {
-      if (pedidosVistos === null || document.hidden || Date.now() - alDiaTs < 60000) return;
+      if (_saliendo || document.hidden || Date.now() - alDiaTs < 60000) return;
+      if (pedidosVistos === null) { if (Date.now() - inicio > 45000) { alDiaTs = Date.now(); noLlego(); } return; }
       alDiaTs = Date.now();
       try {
         const d = new Date();
         const hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        const snap = await GDO.FB.db.collection('pedidos').where('fechaEntrega', '>=', hoy).get();
-        if (snap.metadata.fromCache) return;                  // sin internet: no se toca nada
+        const snap = await Promise.race([GDO.FB.db.collection('pedidos').where('fechaEntrega', '>=', hoy).get(),
+          new Promise((_, no) => setTimeout(() => no(new Error('tardó demasiado')), 25000))]);
+        if (snap.metadata.fromCache) { noLlego(); return; }   // sin internet: no se toca nada
+        sincOk();
         const frescos = snap.docs.map((x) => limpiarPed(Object.assign({}, x.data(), { id: x.id })));
         const nuevos = juntarPedidos(db.pedidos, frescos, hoy);
         if (!nuevos) return;
         db.pedidos = nuevos;
         avisarNuevos(frescos);
         persist(db); scheduleRender();
-      } catch (e) { console.warn('[GDO] ponerse al día', e && e.code); }
+      } catch (e) { console.warn('[GDO] ponerse al día', e && e.code); noLlego(e); }
     };
     setInterval(ponerseAlDia, 3 * 60000);
     document.addEventListener('visibilitychange', ponerseAlDia);
@@ -403,7 +491,7 @@ window.GDO = window.GDO || {};
           }
           persist(db);
           scheduleRender();
-        }, (err) => { console.warn('[GDO] onSnapshot ' + c, err && err.code); if (c === 'users' && _usersResolve) { _usersResolve(); _usersResolve = null; } });
+        }, (err) => { console.warn('[GDO] onSnapshot ' + c, err && err.code); if (['pedidos', 'rutas', 'users'].includes(c)) sincFalla(true); if (c === 'users' && _usersResolve) { _usersResolve(); _usersResolve = null; } });
       });
     });
   }
@@ -495,9 +583,19 @@ window.GDO = window.GDO || {};
       if (u) { db.session = { userId: u.id, rolActivo: u.roles[0] }; persist(db); }
       return u || null;
     },
+    // Devuelve una promesa: resuelve cuando se cerró la sesión Y se borró la copia
+    // local de los datos (localStorage + cache de Firestore). En un celular que
+    // comparten varios choferes no tiene que quedar nada del anterior.
     logout() {
       db.session = null; persist(db);
-      if (GDO.FB && GDO.FB.enabled && GDO.FB.logout) { try { GDO.FB.logout(); } catch (e) {} }
+      _saliendo = true;
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      const fin = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+      if (GDO.FB && GDO.FB.enabled && GDO.FB.salir) {
+        try { return GDO.FB.salir().then(fin, fin); } catch (e) {}
+      }
+      fin();
+      return Promise.resolve();
     },
     current() {
       if (db.session && db.session.rolActivo === 'socio') return { id: db.session.userId, nombre: db.session.socio.nombre, roles: ['socio'], socio: db.session.socio };
@@ -792,7 +890,10 @@ window.GDO = window.GDO || {};
     setChoferPos(rutaId, pos) {
       const r = db.rutas.find((x) => x.id === rutaId);
       if (r) { r.choferPos = pos; persist(db); }
-      if (fsOn()) { try { GDO.FB.db.collection('rutas').doc(rutaId).update({ choferPos: pos }); } catch (e) {} }
+      if (fsOn()) { try { GDO.FB.db.collection('rutas').doc(rutaId).update({ choferPos: pos }).catch(() => {}); } catch (e) {} }
+      // La copia pública (seguimiento del cliente) se reescribe entera: de paso,
+      // una ruta armada antes de que existiera queda publicada sola.
+      if (r) publicarSeguimiento(r);
     },
     deleteRuta(id) {
       const r = db.rutas.find((x) => x.id === id);

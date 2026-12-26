@@ -53,7 +53,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             <td class="small">${rep ? esc(rep.nombre) : '<span class="muted">—</span>'}</td>
             <td class="small">${veh ? esc(veh.nombre) : '<span class="muted">—</span>'}</td>
             <td>${r.pedidoIds.length}</td>
-            <td>${ESTADO_RUTA[r.estado] || r.estado}${(() => {
+            <td>${ESTADO_RUTA[r.estado] || esc(r.estado)}${(() => {
               const pr = r.progreso || {};
               const e = r.pedidoIds.filter((id) => pr[id] === 'entregado').length;
               const n = r.pedidoIds.filter((id) => pr[id] === 'no_entregado').length;
