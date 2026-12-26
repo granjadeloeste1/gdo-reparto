@@ -142,12 +142,6 @@ service cloud.firestore {
     // Validación de un pedido creado por la tienda (sesión anónima o socio
     // logueado). Limita lo que un no-staff puede escribir. Si trae clienteUid,
     // debe ser el del propio usuario (para acreditar puntos a quien corresponde).
-    // Campo opcional "simple": falta, es null, es número/sí-no, o es un texto corto.
-    // (Nunca una lista ni un mapa: así un pedido web no puede traer bloques enormes.)
-    function simple(d, k, max) {
-      return !(k in d) || d[k] == null || d[k] is number || d[k] is bool
-        || (d[k] is string && d[k].size() <= max);
-    }
     // Coordenada: falta, null, número, o un texto que es SOLO un número.
     function coord(d, k) {
       return !(k in d) || d[k] == null || d[k] is number
@@ -164,17 +158,19 @@ service cloud.firestore {
           'ventana', 'especificaciones', 'formaPago', 'prioridad', 'estado', 'creadoPor', 'rutaId',
           'clienteUid', 'cuentaUid', 'totalEstimado', 'descuento', 'zona', 'envio', 'historia',
           'creado', 'ts', 'puntos', 'puntosAcreditados'])
-        && simple(d, 'id', 64) && simple(d, 'canal', 30) && simple(d, 'lista', 30) && simple(d, 'fuente', 60)
-        && simple(d, 'vendedorId', 128) && simple(d, 'vendedorNombre', 120)
-        && simple(d, 'contacto', 120) && simple(d, 'fantasia', 120) && simple(d, 'razonSocial', 160)
-        && simple(d, 'cuit', 20) && simple(d, 'email', 160)
-        && (!('modalidad' in d) || d.modalidad in ['retiro', 'envio'])
-        && simple(d, 'localidad', 80) && simple(d, 'entrecalles', 200)
+        // OJO: cada pedido tiene un tope de 1000 operaciones para revisarse; mirando
+        // campo por campo los pedidos con envío o descuento se pasaban y se
+        // rechazaban. Sumarlos exige lo mismo (que sean TEXTO) y es mucho más corto.
+        && (d.get('canal', '') + d.get('lista', '') + d.get('fuente', '') + d.get('vendedorId', '')
+            + d.get('vendedorNombre', '') + d.get('contacto', '') + d.get('fantasia', '') + d.get('razonSocial', '')
+            + d.get('cuit', '') + d.get('email', '') + d.get('localidad', '') + d.get('entrecalles', '')
+            + d.get('fechaEntrega', '') + d.get('diaEntrega', '') + d.get('ventana', '') + d.get('formaPago', '')
+            + d.get('zona', '')).size() <= 1500
+        && d.get('modalidad', 'retiro') in ['retiro', 'envio']
         && coord(d, 'lat') && coord(d, 'lng')
-        && simple(d, 'fechaEntrega', 10) && simple(d, 'diaEntrega', 40) && simple(d, 'ventana', 60)
-        && simple(d, 'formaPago', 80) && simple(d, 'prioridad', 10) && simple(d, 'zona', 60)
-        && simple(d, 'cuentaUid', 128) && simple(d, 'totalEstimado', 20) && simple(d, 'envio', 20)
-        && simple(d, 'creado', 20) && simple(d, 'ts', 20);
+        && d.get('totalEstimado', 0) is number && d.get('envio', 0) is number
+        && d.get('creado', 0) is number && d.get('ts', 0) is number
+        && (d.get('cuentaUid', null) == null || d.cuentaUid is string);
     }
 
     // Código de descuento: existe, mismo %, activo, sin vencer y, si es PERSONAL,

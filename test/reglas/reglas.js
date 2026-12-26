@@ -52,6 +52,7 @@ async function main() {
     await db.doc('descuentos/PAUSADO').set({ pct: 10, activo: false, vence: '', tipo: 'campana' });
     await db.doc('descuentos/VENCIDO').set({ pct: 10, activo: true, vence: '2020-01-01', tipo: 'campana' });
     await db.doc('descuentos/FUTURO').set({ pct: 10, activo: true, vence: '2099-12-31', tipo: 'campana' });
+    await db.doc('descuentos/PERSONAL-VENCE').set({ pct: 15, activo: true, vence: '2099-12-31', tipo: 'personal', tel8: '35800164' });
     await db.doc('descuentos/VOLVE-ABCDEFGH').set({ pct: 15, activo: true, vence: '', tipo: 'personal', tel8: '35800164', clienteNombre: 'Juan' });
     await db.doc('rutas/r1').set({ pedidoIds: [PID], orden: [PID], estado: 'asignada' });
     await db.doc('pedidos/' + PID).set(pedidoRetiro(PID, { rutaId: 'r1', estado: 'asignado' }));
@@ -76,6 +77,14 @@ async function main() {
   await t('código con vencimiento futuro se acepta', () => { const id = nid(); return assertSucceeds(anon().doc('pedidos/' + id).set(pedidoRetiro(id, {
     descuento: { codigo: 'FUTURO', pct: 10, tipo: 'campana', nombre: '', subtotal: 10000, monto: 1000 } }))); });
   await t('combo (fuente) se crea', () => { const id = nid(); return assertSucceeds(anon().doc('pedidos/' + id).set(pedidoRetiro(id, { lista: 'minorista', fuente: 'landing-combo-fin-de-mes', zona: '', envio: 0 }))); });
+  const COMPLETO = { lista: 'minorista', fuente: 'landing-suprema-caja', modalidad: 'envio', direccion: 'Av. Siempre Viva 1234, Hurlingham - Timbre 6', localidad: 'Hurlingham',
+    entrecalles: 'entre A y B', lat: -34.6, lng: -58.6, zona: 'Hurlingham', envio: 3500, diaEntrega: 'Lunes', ventana: '9 a 14', telefono: '+54 9 11 3580-0164' };
+  await t('pedido con TODOS los campos y código personal con vencimiento (el más pesado de revisar) se crea', () => { const id = nid(); return assertSucceeds(user('soc1').doc('pedidos/' + id).set(pedidoRetiro(id, Object.assign({}, COMPLETO, {
+    canal: 'vendedor', vendedorId: 'u_abc123', vendedorNombre: 'Lucía', contacto: 'Juan', fantasia: 'Super X', razonSocial: 'X SA', cuit: '20-12345678-9', email: 'a@b.com',
+    clienteUid: 'soc1', cuentaUid: 'soc1', puntos: 0, puntosAcreditados: false,
+    descuento: { codigo: 'PERSONAL-VENCE', pct: 15, tipo: 'personal', nombre: '', subtotal: 1, monto: 1 } })))); });
+  await t('un mapa metido en un campo de texto se rechaza', () => { const id = nid(); return assertFails(anon().doc('pedidos/' + id).set(pedidoRetiro(id, { localidad: { x: 1 } }))); });
+  await t('texto enorme se rechaza', () => { const id = nid(); return assertFails(anon().doc('pedidos/' + id).set(pedidoRetiro(id, { contacto: 'x'.repeat(2000) }))); });
   await t('socio logueado con su clienteUid se crea', () => { const id = nid(); return assertSucceeds(user('soc1').doc('pedidos/' + id).set(pedidoRetiro(id, { clienteUid: 'soc1' }))); });
   await t('id con HTML se rechaza', () => { const id = 'p_"><img src=x onerror=alert(1)>'; return assertFails(anon().doc('pedidos/' + id).set(pedidoRetiro(id))); });
   await t('id del doc distinto del campo id se rechaza', () => assertFails(anon().doc('pedidos/' + nid()).set(pedidoRetiro(nid()))));
@@ -240,9 +249,9 @@ async function main() {
   await t('otro socio NO toca esa partida', () => assertFails(user('soc2').doc('partidas/pt2').update({ socioNombre: '', socioNro: 0, dni: '' })));
 
   console.log('\n# Baja de cuenta');
-  await env.withSecurityRulesDisabled(async (c) => {
-    await c.firestore().doc('visitas/soc1').set({ clienteUid: 'soc1', nombre: 'Socio Uno', estado: 'atendido' });
-    await c.firestore().doc('clientes/soc1/canje_meses/pr1').set({ ts: FV.serverTimestamp() });
+  await env.withSecurityRulesDisabled(async (c) => { const cdb = c.firestore();
+    await cdb.doc('visitas/soc1').set({ clienteUid: 'soc1', nombre: 'Socio Uno', estado: 'atendido' });
+    await cdb.doc('clientes/soc1/canje_meses/pr1').set({ ts: FV.serverTimestamp() });
   });
   await t('socio NO borra suelto el candado del mes (canjearía dos veces)', () => assertFails(s1.doc('clientes/soc1/canje_meses/pr1').delete()));
   await t('otro socio NO borra su check-in', () => assertFails(user('soc2').doc('visitas/soc1').delete()));
