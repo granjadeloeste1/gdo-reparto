@@ -846,6 +846,18 @@ window.GDO = window.GDO || {};
      La dirección se ubica ANTES de tocar "Enviar" (al elegirla o al salir del campo), porque el
      envío abre WhatsApp y no puede esperar. Si no se puede ubicar, pasa: lo marca el panel.
      o = { dir: <input>, entre: <input>, loc: () => 'Castelar' }  →  { revisar(sugerencia), msg() } */
+  // Clientes a los que Matías autorizó la entrega aunque su dirección caiga donde no repartimos (misma lista
+  // que el bot, src/vias.js). Se guarda la huella del teléfono, no el número.
+  //   3zh9be: cliente de Castelar Sur, "cárgale siempre el pedido" (Matías, 21-dic-2026)
+  const ENTREGA_AUTORIZADA = ['3zh9be'];
+  function huellaTel(tel) {
+    const d = String(tel || '').replace(/\D/g, '').slice(-10);
+    let x = 5381;
+    for (const ch of d) x = ((x * 33) ^ ch.charCodeAt(0)) >>> 0;
+    return x.toString(36);
+  }
+  const entregaAutorizada = (tel) => String(tel || '').replace(/\D/g, '').length >= 10 && ENTREGA_AUTORIZADA.indexOf(huellaTel(tel)) >= 0;
+
   function vigilarEntrega(o) {
     let msg = '', turno = 0, pick = null;
     const caja = document.createElement('div');
@@ -860,7 +872,7 @@ window.GDO = window.GDO || {};
       const loc = (o.loc && o.loc()) || '', m = conVias(loc), dir = String(o.dir.value || '').trim();
       const n = ++turno;
       msg = '';
-      if (!m) return mostrar('');
+      if (!m || entregaAutorizada(o.tel && o.tel())) return mostrar('');
       const info = m === 'Ciudadela' ? 'En Ciudadela por ahora entregamos solo hasta la Autopista del Oeste (del lado de Caseros no).' : 'En ' + m + ' por ahora entregamos solo del lado norte de las vías del tren.';
       mostrar(info);
       if (!dir) return;
@@ -874,24 +886,50 @@ window.GDO = window.GDO || {};
     }
     o.dir.addEventListener('change', () => revisar());
     if (o.entre) o.entre.addEventListener('change', () => revisar());
-    return { revisar, msg: () => msg };
+    if (o.telInput) o.telInput.addEventListener('change', () => revisar());
+    return { revisar, msg: () => (entregaAutorizada(o.tel && o.tel()) ? '' : msg) };
   }
 
   /* Dirección ELEGIDA de las sugerencias (pedido de Matías 30-nov-2026: no quiere ubicar a mano los
      pedidos de la pauta). '' si está bien; si no, el mensaje para el cliente. Vale solo si el texto del
      campo es el de la sugerencia elegida, con coordenadas y con altura. Si el buscador no cargó, o al
      cliente nunca le apareció ninguna sugerencia (Google caído, barrio cerrado), al segundo intento
-     pasa igual: no se pierde la venta y el pedido se ubica en el panel. */
+     pasa igual: no se pierde la venta y el pedido se ubica en el panel.
+     26-dic-2026 (OK de Matías): al segundo intento pasa también si vio sugerencias y no eligió, siempre que haya puesto la altura. */
+  // ¿Lo escrito sigue siendo la dirección elegida? (21-dic-2026: Google completa el nombre de la calle, ej. "Calle José 600",
+  // el cliente lo corrige a "Calle 600" y la página no la dejaba seguir nunca). Vale si conserva la altura y alguna
+  // palabra de la calle; también si le sumó algo (casa, depto).
+  const palabras = (s) => sinTilde(s).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+  function mismaDir(elegida, escrita) {
+    const a = palabras(elegida), b = palabras(escrita);
+    if (!a.length || !b.length) return false;
+    if (a.join(' ') === b.join(' ')) return true;
+    const alt = a.find((w) => /^\d+$/.test(w));
+    if (!alt || !b.includes(alt)) return false;
+    return a.some((w) => w.length >= 4 && !/^\d+$/.test(w) && b.includes(w));
+  }
+  // Medición (21-dic-2026): cuántos clientes frena la dirección al enviar. Va al píxel de Meta como evento
+  // propio "DireccionTrabada" (una vez por motivo y por visita), sin datos del cliente.
+  const trabadas = {};
+  function trabada(motivo) {
+    if (trabadas[motivo]) return; trabadas[motivo] = 1;
+    try { if (window.fbq) window.fbq('trackCustom', 'DireccionTrabada', { motivo: motivo, pagina: location.pathname }); } catch (e) { /* sin píxel no pasa nada */ }
+  }
   function dirElegida(input, it) {
+    const m = dirElegidaMsg(input, it);
+    if (m) trabada(/también la altura/.test(m) ? 'sin altura' : 'sin elegir sugerencia');
+    return m;
+  }
+  function dirElegidaMsg(input, it) {
     if (!input || !input._gdoAuto) return '';
     const v = String(input.value || '').trim().toLowerCase();
-    const elegida = it && it.lat != null && String(it.direccion || it.label || '').trim().toLowerCase() === v;
+    const elegida = it && it.lat != null && mismaDir(it.direccion || it.label || '', v);
     if (elegida && /\d/.test(v)) return '';
-    if (elegida) return 'Escribí también la altura (el número) y elegí la sugerencia que aparece abajo.';
-    if (!input._gdoVio && input._gdoIntento) return '';
+    if (elegida || (input._gdoVio && !/\d/.test(v))) return 'Escribí también la altura (el número) y elegí la sugerencia que aparece abajo.';
+    if (input._gdoIntento) return '';
     input._gdoIntento = true;
-    return 'Escribí tu dirección (calle y altura), esperá que aparezca la sugerencia abajo y tocala para elegirla.';
+    return 'Escribí tu dirección (calle y altura), esperá que aparezca la sugerencia abajo y tocala para elegirla. Si la tuya no aparece, revisala y volvé a tocar el botón.';
   }
 
-  GDO.Geo = { sinEntrega, avisoSinEntrega, vigilarEntrega, dirElegida, enZonaDeReparto, geocode, suggest, attachAutocomplete, locatePending, parseLatLng, esLinkCorto };
+  GDO.Geo = { entregaAutorizada, sinEntrega, avisoSinEntrega, vigilarEntrega, dirElegida, mismaDir, trabada, enZonaDeReparto, geocode, suggest, attachAutocomplete, locatePending, parseLatLng, esLinkCorto };
 })();
