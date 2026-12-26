@@ -7,7 +7,7 @@ window.GDO = window.GDO || {};
   const root = () => document.getElementById('app');
   // Versión visible en el pie (subir junto con el CACHE del sw.js en cada deploy)
   // para verificar de un vistazo que la app esté actualizada.
-  const VERSION = 'v191';
+  const VERSION = 'v192';
   GDO.VERSION = VERSION;
   GDO.footHTML = () => `<div class="gdo-foot" style="text-align:center;font-size:10.5px;color:#9a9a9d;padding:16px 10px 26px;opacity:.85;line-height:1.4">Propiedad de Granja del Oeste<sup style="font-size:8px">®</sup> · ${VERSION}</div>`;
 
@@ -397,6 +397,8 @@ window.GDO = window.GDO || {};
       return;
     }
     clearTimeout(_pendRender); _pendRender = null;
+    // Armando una ruta: se actualiza ahí mismo, sin perder los pedidos tildados ni el chofer.
+    if (GDO.Views.rutaEditor && GDO.Views.rutaEditor.alDia && GDO.Views.rutaEditor.alDia()) return;
     GDO.conScroll(render);
   };
 

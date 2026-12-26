@@ -224,3 +224,23 @@ test('descuentos: el porcentaje se aplica sobre el subtotal y redondea al peso',
   assert.deepStrictEqual(plano(GDO.Desc.aplicar(33333, { pct: 15 })), { subtotal: 33333, pct: 15, monto: 5000, total: 28333 });
   assert.strictEqual(GDO.Desc.normCodigo(' volvé-10 '), 'VOLVE-10');
 });
+
+test('armando una ruta: lo elegido se conserva y se respeta lo que cambió en la nube', () => {
+  const { GDO } = panel({ extra: ['js/views/rutas.js'] });
+  const base = { id: 'r1', estado: 'asignada', repartidorId: 'ana', pedidoIds: ['a', 'b', 'c'], orden: ['a', 'b', 'c'], progreso: {} };
+  // En pantalla: se cambió el chofer, se sacó el c y se tildó el d.
+  const mia = Object.assign(plano(base), { repartidorId: 'beto', pedidoIds: ['a', 'b', 'd'] });
+  // Mientras tanto: el chofer entregó el a, el bot canceló el b y otra persona sumó el e.
+  const nube = { id: 'r1', estado: 'en_curso', repartidorId: 'ana', pedidoIds: ['a', 'c', 'e'], orden: ['a', 'c', 'e'], progreso: { a: 'entregado' }, choferPos: { lat: 1, lng: 2 } };
+  const r = plano(GDO.unirRuta(mia, base, nube));
+  assert.deepStrictEqual(r, { quitados: ['b'], sumados: ['e'] });
+  assert.strictEqual(mia.repartidorId, 'beto');
+  assert.deepStrictEqual(plano(mia.pedidoIds), ['a', 'd', 'e']);
+  assert.strictEqual(mia.estado, 'en_curso');
+  assert.deepStrictEqual(plano(mia.progreso), { a: 'entregado' });
+  assert.deepStrictEqual(plano(mia.choferPos), { lat: 1, lng: 2 });
+  // Sin cambios en la nube no se toca nada de lo elegido.
+  const igual = Object.assign(plano(base), { pedidoIds: ['a'], orden: ['a'] });
+  GDO.unirRuta(igual, base, plano(base));
+  assert.deepStrictEqual([plano(igual.pedidoIds), plano(igual.orden)], [['a'], ['a']]);
+});

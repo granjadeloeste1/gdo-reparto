@@ -83,6 +83,23 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     draw();
   };
 
+  /* Une lo que se está armando en pantalla con lo que cambió en la nube mientras tanto.
+     Manda la pantalla en lo que se elige en el armador; manda la nube en lo demás (lo que marca
+     el chofer, el estado, su posición). Los pedidos que otro sacó o sumó a la ruta se respetan. */
+  const DEL_ARMADOR = ['nombre', 'fecha', 'repartidorId', 'vehiculoId', 'origen', 'destino', 'sameAsOrigin', 'choferPuedeModificar',
+    'demoraDefaultMin', 'demoraPorId', 'salidaMin', 'salirAhora', 'pedidoIds', 'orden'];
+  GDO.unirRuta = function (mia, base, nube) {
+    Object.keys(mia).forEach((k) => { if (!DEL_ARMADOR.includes(k) && !(k in nube)) delete mia[k]; });
+    Object.keys(nube).forEach((k) => { if (!DEL_ARMADOR.includes(k)) mia[k] = JSON.parse(JSON.stringify(nube[k])); });
+    mia.progreso = mia.progreso || {};
+    const antes = base.pedidoIds || [], ahora = nube.pedidoIds || [];
+    const quitados = antes.filter((id) => !ahora.includes(id)), sumados = ahora.filter((id) => !antes.includes(id));
+    mia.pedidoIds = mia.pedidoIds.filter((id) => !quitados.includes(id));
+    sumados.forEach((id) => { if (!mia.pedidoIds.includes(id)) mia.pedidoIds.push(id); });
+    if (JSON.stringify(base.orden || []) !== JSON.stringify(nube.orden || [])) mia.orden = (nube.orden || []).slice();
+    return { quitados, sumados };
+  };
+
   /* ---------------- Armador / editor de ruta ---------------- */
   GDO.Views.rutaEditor = function (c, rutaId) {
     const esNueva = rutaId === 'nueva';
@@ -101,6 +118,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     // Estado al abrir el editor: sirve para no degradar/pisar una ruta que el
     // chofer ya aceptó o está haciendo, y para detectar paradas agregadas.
     const yaAsignada = !esNueva && ruta.estado !== 'borrador';
+    let base = esNueva ? null : JSON.parse(JSON.stringify(ruta));   // la ruta como estaba en la nube la última vez que se miró
     const enMarcha = !esNueva && ['asignada', 'aceptada', 'en_curso'].includes(ruta.estado);
     const idsOriginales = new Set((ruta.pedidoIds || []).slice());
     const repOriginal = ruta.repartidorId;
@@ -125,7 +143,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     // de retiro en realidad necesita envío, se lo pasa a envío desde el panel
     // (botón 🚚) y recién ahí aparece acá.
     // (si uno quedó dentro de esta ruta de antes, se sigue mostrando para poder destildarlo)
-    const elegibles = Store.pedidos().filter((p) => !GDO.UI.esRetiro(p) || ruta.pedidoIds.includes(p.id)).filter((p) =>
+    const buscarElegibles = () => Store.pedidos().filter((p) => !GDO.UI.esRetiro(p) || ruta.pedidoIds.includes(p.id)).filter((p) =>
       ruta.pedidoIds.includes(p.id) ||
       (p.estado === 'pendiente' && (!p.rutaId || p.rutaId === ruta.id)) ||
       // Red de seguridad: pedido que quedó apuntando a una ruta que YA NO existe
@@ -136,6 +154,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       if (fa && fb) return fa < fb ? -1 : (fa > fb ? 1 : 0);
       return fa ? -1 : (fb ? 1 : 0);
     });
+    let elegibles = buscarElegibles();
 
     c.innerHTML = `
       <div class="section-title">
@@ -420,12 +439,52 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     drawPeds();
     recompute();
 
+    /* Trae lo que cambió en la nube SIN perder lo elegido. Antes, con cada pedido nuevo (o cada
+       marca del chofer) la pantalla se rearmaba de cero y se borraban los tildados y el chofer. */
+    const ponerAlDia = () => {
+      if (base) {
+        const nube = Store.ruta(rutaId);
+        if (!nube) return false;
+        const { quitados, sumados } = GDO.unirRuta(ruta, base, nube);
+        quitados.forEach((id) => { idsOriginales.delete(id); delete ruta.demoraPorId[id]; });
+        sumados.forEach((id) => idsOriginales.add(id));
+        base = JSON.parse(JSON.stringify(nube));
+      }
+      // Un pedido recién tildado que mientras tanto se canceló, pasó a retiro o lo tomó otra ruta ya no va.
+      const fuera = ruta.pedidoIds.filter((id) => {
+        if (idsOriginales.has(id)) return false;
+        const p = Store.pedido(id);
+        return !p || GDO.UI.esRetiro(p) || (p.rutaId && p.rutaId !== ruta.id && Store.ruta(p.rutaId)) || ['entregado', 'no_entregado'].includes(p.estado);
+      });
+      if (fuera.length) {
+        ruta.pedidoIds = ruta.pedidoIds.filter((id) => !fuera.includes(id));
+        fuera.forEach((id) => delete ruta.demoraPorId[id]);
+        toast(fuera.length === 1 ? 'Saqué un pedido que ya no está disponible para esta ruta.' : 'Saqué ' + fuera.length + ' pedidos que ya no están disponibles para esta ruta.', '');
+      }
+      return true;
+    };
+    // Lo que se ve en el mapa y en "Orden y tiempos": si no cambió, no se vuelve a dibujar.
+    const huella = () => JSON.stringify([ruta.orden, ruta.progreso, ruta.pedidoIds.map((id) => { const p = Store.pedido(id); return p ? [id, p.lat, p.lng, p.cliente, p.direccion, p.localidad] : id; })]);
+    let vista = huella(), tocado = false;
+    ['click', 'input', 'change'].forEach((ev) => c.addEventListener(ev, () => { tocado = true; }, true));
+    // La llama app.js cuando llega un cambio. true = ya se actualizó acá, no redibujar la pantalla.
+    GDO.Views.rutaEditor.alDia = () => {
+      if (!tocado || !pedsBox.isConnected || location.hash !== '#/rutas/' + rutaId) return false;
+      if (!ponerAlDia()) { toast('Esta ruta ya no existe: la borraron desde otro lado.', 'err'); go('#/rutas'); return true; }
+      elegibles = buscarElegibles();
+      drawPeds();
+      const escribiendo = $('#r-stops').contains(document.activeElement);   // no sacarle el casillero de la mano
+      if (!escribiendo && huella() !== vista) { recompute(); vista = huella(); }
+      return true;
+    };
+
     ['#r-nom','#r-fec','#r-rep','#r-veh','#r-dem','#r-orig','#r-orig-c','#r-dest','#r-dest-c'].forEach((s) => {
       const el = $(s); if (el) el.addEventListener('change', recompute);
     });
     $('#r-opt').onclick = () => { ruta.orden = []; recompute(); toast('Ruta optimizada', 'ok'); };
 
     const persist = (estado) => {
+      ponerAlDia();   // no pisar lo que marcó el chofer desde que se abrió el armador
       readForm();
       if (estado) ruta.estado = estado;
       const saved = Store.upsertRuta(ruta);
@@ -467,6 +526,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     };
     $('#r-save').onclick = () => chequearFechas(() => { persist('borrador'); toast('Borrador guardado', 'ok'); go('#/rutas'); });
     $('#r-asignar').onclick = () => {
+      ponerAlDia();
       readForm();
       if (!ruta.repartidorId) { toast('Asigná un repartidor', 'err'); return; }
       if (!ruta.pedidoIds.length) { toast('Seleccioná al menos un pedido', 'err'); return; }
