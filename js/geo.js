@@ -103,7 +103,7 @@ window.GDO = window.GDO || {};
 
   // Localidad -> partido. Sirve para chequear que lo que devuelve el geocodificador
   // sea de la localidad del pedido: "Luzuriaga 532" existe en Hurlingham y en Barracas,
-  // "Tigre 1080" en Villa Tesei y en otros partidos. Sin este chequeo Google elegía
+  // "Tigre 1500" en Villa Tesei y en otros partidos. Sin este chequeo Google elegía
   // la homónima de otro lado y el chofer iba a cualquier parte.
   const PARTIDO_DE = {
     'hurlingham': 'hurlingham', 'william morris': 'hurlingham', 'william c morris': 'hurlingham', 'villa tesei': 'hurlingham', 'villa club': 'hurlingham',
@@ -169,7 +169,7 @@ window.GDO = window.GDO || {};
   // un cruce dado existe en una sola de las dos.
   /* Nombres más cortos de una calle para buscar la esquina. Georef guarda "TGRL ROCA" y
      "MTRA PIOVANO": con "Teniente General Julio Argentino Roca y Piovano" no encuentra nada,
-     con "Roca y Piovano" sí (caso Gral. Roca 2376, Morris, 24-nov-2026: sin esquinas quedó
+     con "Roca y Piovano" sí (caso real, 24-nov-2026: sin esquinas quedó
      el punto de Google, que estaba sobre Delfor Díaz, a otra cuadra). Se prueba primero el
      nombre completo y después sin títulos ni nombres de pila: el apellido solo. */
   const _TITULOS = /^(av|avda|avenida|calle|pasaje|pje|teniente general|tte gral|tte|teniente|general|gral|coronel|cnel|doctor|dr|ingeniero|ing|presidente|pte|maestra|mtra|almirante|alte|comodoro|brigadier|capitan|sargento|santa|san|padre|monseñor|mons|intendente|int|profesor|prof)\s+/;
@@ -528,7 +528,7 @@ window.GDO = window.GDO || {};
     const base = String(direccion || '').replace(/\s+-\s+(timbre|tbre|dto|dpto|depto|departamento|piso|casa|ph|fondo|local|lote|uf)(?![a-z]).*$/i, '').replace(/\s+entre\s+.*$/i, '').replace(/^calle\s+/i, '').trim();
     if (!base) return null;
     // Sin número de casa no hay dirección: "B1684 Cdad. Jardin Lomas de Palomar, Provincia de Buenos Aires"
-    // (caso Gualtieri, 24-nov-2026) terminaba en cualquier esquina de una entrecalle. Mejor "falta ubicar"
+    // (caso real, 24-nov-2026) terminaba en cualquier esquina de una entrecalle. Mejor "falta ubicar"
     // y que se pida la dirección que mandar al chofer a un lugar inventado. El código postal (B1684) no cuenta.
     if (!/(^|[\s,])\d{1,5}(?![\d])/.test(base.split(',')[0].replace(/\b[a-z]\d{4}[a-z]{0,3}\b/gi, ' '))) return null;
     const ec = String(entrecalles || '').trim();

@@ -768,7 +768,7 @@ window.GDO = window.GDO || {};
 
     /* SOLO se propone una unión si hay una COINCIDENCIA EXACTA en el nombre
        completo o en la dirección con altura. Nada de "se parecen": antes se
-       proponía unir "Melanie" con "Melanie Rodriguez" solo porque un nombre
+       proponía unir "Ana" con "Ana Pérez" solo porque un nombre
        contenía al otro, y eso llenaba la lista de sugerencias que no eran.
        (Por teléfono no hace falta buscar: si dos pedidos comparten el número,
        agrupar() ya los unió solos y nunca llegan acá como fichas separadas.) */

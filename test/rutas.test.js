@@ -165,9 +165,9 @@ test('pedidos repetidos: mismo teléfono y mismo día, del más viejo al más nu
   const { GDO } = panel();
   const S = GDO.Store;
   const nuevo = (o) => S.upsertPedido(Object.assign({ cliente: 'Lucía', direccion: 'Calle 1', localidad: 'Haedo', fechaEntrega: '2026-12-09', items: [] }, o));
-  const a = nuevo({ telefono: '11 5465-4954', creado: 1000 });
-  const b = nuevo({ telefono: '+54 9 11 5465-4954', creado: 2000 });        // el mismo teléfono escrito distinto
-  nuevo({ telefono: '11 5465-4954', fechaEntrega: '2026-12-10' });          // otro día: no es repetido
+  const a = nuevo({ telefono: '11 5000-1127', creado: 1000 });
+  const b = nuevo({ telefono: '+54 9 11 5000-1127', creado: 2000 });        // el mismo teléfono escrito distinto
+  nuevo({ telefono: '11 5000-1127', fechaEntrega: '2026-12-10' });          // otro día: no es repetido
   nuevo({ telefono: '11 9999-0000' });                                      // otro cliente
   const g = S.repetidos('2026-12-09');
   assert.strictEqual(g.length, 1);

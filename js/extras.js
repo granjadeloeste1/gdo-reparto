@@ -28,7 +28,7 @@ window.GDO = window.GDO || {};
     d = d.replace(/^0/, '');
     // si quedó un 15 al principio del abonado lo sacamos
     d = d.replace(/^15/, '');
-    // "11 15 5004-8583": el 15 después de la característica de Buenos Aires también sobra.
+    // "11 15 5000-1099": el 15 después de la característica de Buenos Aires también sobra.
     if (/^1115\d{8}$/.test(d)) d = '11' + d.slice(4);
     return '549' + d;
   }

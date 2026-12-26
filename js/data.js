@@ -86,7 +86,7 @@ window.GDO = window.GDO || {};
     if (coll === 'rutas') publicarSeguimiento(obj);
   }
   // Escribe SOLO los campos que cambiaron (merge). Así un pedido abierto en otro aparato con una copia
-  // vieja no pisa lo que sumó el bot mientras tanto (caso Nachito 2-dic-2026: el bot le sumó 4 kg de
+  // vieja no pisa lo que sumó el bot mientras tanto (caso real 2-dic-2026: el bot le sumó 4 kg de
   // milanesas a las 00:00 y al ubicar el pedido a mano el panel guardó los productos de antes).
   function fsMerge(coll, id, cambios) {
     if (!fsOn() || !id || !cambios || !Object.keys(cambios).length) return;
@@ -197,41 +197,41 @@ window.GDO = window.GDO || {};
       historia: [],
     });
 
-    // Clientes reales de Hurlingham / Villa Tesei. Coordenadas exactas tomadas
-    // de OpenStreetMap (POI del comercio), no del centro de la calle: así la
+    // Pedidos de EJEMPLO (comercios inventados) para usar la app sin Firebase. Coordenadas tomadas
+    // de OpenStreetMap, no del centro de la calle: así la
     // navegación cae sobre la puerta del local y no en una cuadra equivocada.
     const pedidos = [
-      cliente('Granja 2 Cuñados', 'Av. Pres. Juan D. Perón 6871, Villa Udaondo, Ituzaingó', '',
+      cliente('Granja de ejemplo', 'Av. Pres. Juan D. Perón, Villa Udaondo, Ituzaingó', '',
         -34.631949, -58.660134, [{ producto: 'Pollo entero', cantidad: 40 }, { producto: 'Pata muslo (cajón)', cantidad: 6 }, { producto: 'Alas (cajón)', cantidad: 4 }],
         'Pollería/carnicería. Recibe el encargado, dejar en cámara del fondo.', 'alta', vende.id),
-      cliente('ZAR Burguers', 'Av. Julio A. Roca 875, Hurlingham', '',
+      cliente('Hamburguesería de ejemplo', 'Av. Julio A. Roca, Hurlingham', '',
         -34.591977, -58.624285, [{ producto: 'Suprema (cajón)', cantidad: 8 }, { producto: 'Pollo entero', cantidad: 15 }],
         'Hamburguesería. Entregar antes de las 11hs (abren al mediodía).', 'normal', vende.id),
-      cliente('Panadería Buenas Migas', 'Gral. Alfredo Rodríguez 1947, Hurlingham', '',
+      cliente('Panadería de ejemplo 1', 'Gral. Alfredo Rodríguez, Hurlingham', '',
         -34.603476, -58.628488, [{ producto: 'Huevos (maple x12)', cantidad: 25 }],
-        'Recibe Marta en el mostrador.', 'normal', admin.id),
-      cliente('Supermercado Gaboto', 'Sebastián Gaboto 360, Hurlingham', '',
+        'Recibe en el mostrador.', 'normal', admin.id),
+      cliente('Supermercado de ejemplo 1', 'Sebastián Gaboto, Hurlingham', '',
         -34.601089, -58.625911, [{ producto: 'Pollo entero', cantidad: 30 }, { producto: 'Huevos (maple x12)', cantidad: 20 }, { producto: 'Suprema (cajón)', cantidad: 5 }],
         'Descarga por portón lateral. Firmar remito.', 'alta', vende.id),
-      cliente('Café Martínez', 'Av. Arturo Jauretche 953, Hurlingham', '',
+      cliente('Café de ejemplo', 'Av. Arturo Jauretche, Hurlingham', '',
         -34.588386, -58.631443, [{ producto: 'Huevos (maple x12)', cantidad: 10 }],
         '', 'baja', vende.id),
-      cliente('Supermercado La Amistad', 'Germán Argerich 1507, Hurlingham', '',
+      cliente('Supermercado de ejemplo 2', 'Germán Argerich, Hurlingham', '',
         -34.587717, -58.642523, [{ producto: 'Pollo entero', cantidad: 25 }, { producto: 'Pata muslo (cajón)', cantidad: 4 }, { producto: 'Huevos (maple x12)', cantidad: 15 }],
         'Cliente preferencial.', 'alta', admin.id),
-      cliente('Parrilla Los Pinos', 'Av. Arturo Jauretche 947, Hurlingham', '',
+      cliente('Parrilla de ejemplo', 'Av. Arturo Jauretche, Hurlingham', '',
         -34.588251, -58.631171, [{ producto: 'Pollo entero', cantidad: 20 }, { producto: 'Alas (cajón)', cantidad: 5 }],
         'Calle angosta, demora habitual en la descarga.', 'normal', admin.id),
-      cliente('Panadería JR', 'Gral. F. Miranda 1782, Hurlingham', '',
+      cliente('Panadería de ejemplo 2', 'Gral. F. Miranda, Hurlingham', '',
         -34.598892, -58.631191, [{ producto: 'Huevos (maple x12)', cantidad: 12 }],
         '', 'baja', vende.id),
-      cliente('Supermercado Rosana', 'Gral. Miguel de Azcuénaga 770, Morón', '',
+      cliente('Supermercado de ejemplo 3', 'Gral. Miguel de Azcuénaga, Morón', '',
         -34.642770, -58.622124, [{ producto: 'Pollo entero', cantidad: 25 }, { producto: 'Suprema (cajón)', cantidad: 6 }, { producto: 'Huevos (maple x12)', cantidad: 18 }],
         'Entregar en cocina, fondo del pasillo.', 'normal', admin.id),
-      cliente('Havanna', 'Av. Santa Rosa 1502, Ituzaingó', '',
+      cliente('Confitería de ejemplo', 'Av. Santa Rosa, Ituzaingó', '',
         -34.642682, -58.656712, [{ producto: 'Huevos (maple x12)', cantidad: 8 }],
         '', 'baja', vende.id),
-      cliente('Pizzería Don Muñiz', 'Eduardo Muñiz 58, Ituzaingó', '',
+      cliente('Pizzería de ejemplo', 'Eduardo Muñiz, Ituzaingó', '',
         -34.642503, -58.657394, [{ producto: 'Suprema (cajón)', cantidad: 5 }, { producto: 'Pollo entero', cantidad: 15 }],
         'Cobrar en efectivo.', 'normal', vende.id),
     ];
@@ -428,7 +428,7 @@ window.GDO = window.GDO || {};
       if (p.origen === 'tienda' && p.estado === 'pendiente') notifPedidoTienda(p);
     });
     /* PONERSE AL DÍA (24-dic-2026): con la pantalla abierta muchas horas, Firestore a veces deja de avisar
-       los cambios sin dar error, y un pedido ya guardado no aparecía hasta recargar (caso Mariela: cargado
+       los cambios sin dar error, y un pedido ya guardado no aparecía hasta recargar (caso real: cargado
        00:14, a la 1:20 no estaba en la pantalla). Cada 3 minutos, y al volver a la pestaña, se preguntan
        los pedidos de hoy en adelante y se corrige lo que falte. Son pocos: no pesa. */
     let alDiaTs = 0;
