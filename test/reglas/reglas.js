@@ -248,6 +248,17 @@ async function main() {
   await t('GANÓ (servidor): cerrar con gano:true se acepta', () => assertSucceeds(s1.doc('partidas/pt2').update({ tiempoMs: ms2, gano: true })));
   await t('voucher de la partida ganada se emite', () => assertSucceeds(s1.doc('canjes/pt2').set({ clienteUid: 'soc1', origen: 'juego', partidaId: 'pt2', premioNombre: 'Docena de huevos', premioIco: '🎁', costo: 0, usado: false, estado: 'emitido', codigo: 'GDO-1', socioNombre: 'Socio Uno', socioNro: 3, tiempoMs: ms2, venceMs: Date.now() + 3600000, ts: FV.serverTimestamp() })));
   await t('personal marca el premio entregado', () => assertSucceeds(user('caj1').doc('partidas/pt2').update({ premioEntregado: true })));
+  await t('al arrancar NO se puede tocar el resultado, el premio ni otro dato', async () => {
+    await crearPartida('pt4');
+    for (const extra of [{ gano: true }, { premioNombre: 'Otro premio' }, { gano: true, premioNombre: 'Otro premio' }, { tiempoMs: 10000 }, { venceMs: Date.now() + 9e6 }]) {
+      await assertFails(s1.doc('partidas/pt4').update({ estado: 'jugando', inicioTs: FV.serverTimestamp(), ...extra }));
+    }
+    return assertSucceeds(s1.doc('partidas/pt4').update({ estado: 'jugando', inicioTs: FV.serverTimestamp() }));
+  });
+  await t('voucher de una partida marcada como ganada pero sin el tiempo del servidor se rechaza', async () => {
+    await env.withSecurityRulesDisabled((c) => c.firestore().doc('partidas/pt4').update({ estado: 'jugada', gano: true }));
+    return assertFails(s1.doc('canjes/pt4').set({ clienteUid: 'soc1', origen: 'juego', partidaId: 'pt4', premioNombre: 'Docena de huevos', costo: 0, usado: false, estado: 'emitido', venceMs: Date.now() + 3600000 }));
+  });
   await t('otro socio NO frena mi partida', async () => { await crearPartida('pt3'); await s1.doc('partidas/pt3').update({ estado: 'jugando', inicioTs: FV.serverTimestamp() }); return assertFails(user('soc2').doc('partidas/pt3').update({ estado: 'jugada', finTs: FV.serverTimestamp() })); });
 
   await t('socio borra SU nombre y DNI de una partida cerrada', () => assertSucceeds(s1.doc('partidas/pt1').update({ socioNombre: '', socioNro: 0, dni: '' })));

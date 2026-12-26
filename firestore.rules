@@ -497,6 +497,8 @@ service cloud.firestore {
                        && get(/databases/$(database)/documents/partidas/$(id)).data.clienteUid == request.auth.uid
                        && get(/databases/$(database)/documents/partidas/$(id)).data.estado == 'jugada'
                        && get(/databases/$(database)/documents/partidas/$(id)).data.gano == true
+                       // ...y cerrada con el tiempo que midió el servidor.
+                       && get(/databases/$(database)/documents/partidas/$(id)).data.get('tiempoMs', null) is int
                        && request.resource.data.premioNombre == get(/databases/$(database)/documents/partidas/$(id)).data.premioNombre
                        // Vence el mismo día (bases, punto 8).
                        && request.resource.data.venceMs is number
@@ -717,7 +719,8 @@ service cloud.firestore {
                        && request.resource.data.estado == 'jugando'
                        && request.resource.data.inicioTs == request.time
                        && resource.data.venceMs > request.time.toMillis()
-                       // no puede tocar nada más
+                       // no puede tocar nada más: ni el premio ni el resultado
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'inicioTs'])
                        && request.resource.data.objetivoMs == resource.data.objetivoMs
                        && request.resource.data.clienteUid == resource.data.clienteUid;
 
