@@ -121,6 +121,43 @@ service cloud.firestore {
         && logReferido().por == request.auth.uid
         && request.resource.data.puntos == resource.data.puntos + logReferido().delta;
     }
+    /* ───────── Puntos en la ENTREGA: el repartidor suma los del pedido ─────────
+       El repartidor no escanea ticket: carga los puntos que el admin dejó puestos
+       en el pedido. Se exige:
+       · que solo cambien 'puntos' y 'ultimaEntrega';
+       · que 'ultimaEntrega' sea un renglón de /puntos_log que se CREA en este mismo
+         commit, de ESTE socio, cargado por ESTE empleado y que nombra el pedido;
+       · que ese pedido no se haya acreditado antes, quede acreditado en este mismo
+         commit y sea de ESTE socio;
+       · que los puntos sean EXACTAMENTE los del pedido (el repartidor no puede
+         cambiarlos: ver repartidorNoTocaPuntos() y la regla de /pedidos). */
+    function creditoPorEntrega(uid) {
+      let d = request.resource.data;
+      let log = getAfter(/databases/$(database)/documents/puntos_log/$(d.ultimaEntrega)).data;
+      let ped = get(/databases/$(database)/documents/pedidos/$(log.pedidoId)).data;
+      let pedDespues = getAfter(/databases/$(database)/documents/pedidos/$(log.pedidoId)).data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['puntos', 'ultimaEntrega'])
+        && d.ultimaEntrega is string
+        && !exists(/databases/$(database)/documents/puntos_log/$(d.ultimaEntrega))
+        && log.clienteUid == uid
+        && log.por == request.auth.uid
+        && ped.get('puntosAcreditados', false) != true
+        && pedDespues.puntosAcreditados == true
+        && pedDespues.clienteUid == uid
+        && ped.puntos is number && ped.puntos > 0
+        && log.delta == ped.puntos
+        && d.puntos == resource.data.puntos + ped.puntos;
+    }
+    // Un pedido que edita el repartidor: los puntos no se tocan; el socio se anota
+    // solo si no había, y 'acreditado' no se puede volver atrás.
+    function repartidorNoTocaPuntos() {
+      let antes = resource.data;
+      let d = request.resource.data;
+      return d.get('puntos', 0) == antes.get('puntos', 0)
+        && (d.get('clienteUid', null) == antes.get('clienteUid', null) || antes.get('clienteUid', null) == null)
+        && (antes.get('puntosAcreditados', false) != true || d.get('puntosAcreditados', false) == true);
+    }
+
     /* El renglón "Puntos por referido" (id = ref_<uid del referido>). Como el id
        es fijo y /puntos_log no se edita ni se borra, cada referido le paga UNA
        sola vez al que lo invitó. Además:
@@ -335,7 +372,8 @@ service cloud.firestore {
       allow create: if (isStaff() && rolStaff() != 'repartidor')
                     || (request.auth != null
                         && id.matches('^[A-Za-z0-9_-]{1,64}$') && pedidoTiendaValido(id));
-      allow list, update: if isStaff();
+      allow list: if isStaff();
+      allow update: if isStaff() && (rolStaff() != 'repartidor' || repartidorNoTocaPuntos());
       allow delete: if isAdmin()
                     || (isStaff() && rolStaff() in ['vendedor', 'cajero']
                         && resource.data.get('estado', '') == 'pendiente'
@@ -379,7 +417,9 @@ service cloud.firestore {
       allow get:    if isOwner(uid) || isStaff();
       // La lista completa trae DNI y teléfono de todos: el repartidor no la
       // necesita (lee UN socio por su id al acreditar, eso es 'get').
-      allow list:   if isStaff() && rolStaff() != 'repartidor';
+      // Excepción: una búsqueda de hasta 2, para encontrar por su N° al socio que
+      // invitó a otro y pagarle los puntos de referido en la entrega.
+      allow list:   if isStaff() && (rolStaff() != 'repartidor' || request.query.limit <= 2);
       // Alta: el propio socio, arrancando SIEMPRE en 0 puntos. O el personal.
       // REFERIDOS: si el alta trae 'referidoPor' (el N° del socio que lo invitó),
       // tiene que ser un número de socio ANTERIOR al propio. No hace falta que
@@ -412,6 +452,7 @@ service cloud.firestore {
       allow update: if isAdmin()
                     || (isStaff() && creditoConTicket(uid))
                     || (isStaff() && creditoPorReferido(uid))
+                    || (isStaff() && rolStaff() == 'repartidor' && creditoPorEntrega(uid))
                     || (isOwner(uid)
                         && request.resource.data.get('referidoPor', 0) == resource.data.get('referidoPor', 0)
                         && request.resource.data.get('nroSocio', null) == resource.data.get('nroSocio', null)

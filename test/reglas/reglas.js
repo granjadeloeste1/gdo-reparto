@@ -162,6 +162,41 @@ async function main() {
   await t('cajero NO repite los puntos de un ticket ya cargado', () => assertFails(cargar('555', false)));
   await t('cajero NO suma puntos sin ticket', () => assertFails(cargar('556', false)));
 
+  console.log('\n# Club: puntos en la entrega (repartidor)');
+  await env.withSecurityRulesDisabled(async (c) => { const db = c.firestore();
+    await db.doc('clientes/inv1').set({ nombre: 'Invitó', nroSocio: 50, puntos: 10 });
+    await db.doc('clientes/ref1').set({ nombre: 'Invitado', nroSocio: 60, puntos: 0, referidoPor: 50 });
+    for (const [id, x] of Object.entries({ e1: {}, e2: { clienteUid: 'soc2' }, e3: { puntosAcreditados: true }, e4: {}, e5: {} }))
+      await db.doc('pedidos/' + id).set(Object.assign(pedidoRetiro(id), { origen: 'admin', estado: 'entregado', rutaId: 'r1', puntos: 120 }, x));
+  });
+  // Igual que acreditarSocio() en js/views/repartidor.js; o = lo que se altera para probar.
+  const entrega = (quien, ped, socio, o) => { o = Object.assign({ pts: 120, log: 'le_' + (++n), marca: true }, o);
+    const db = user(quien); const b = db.batch();
+    b.update(db.doc('clientes/' + socio), Object.assign({ puntos: FV.increment(o.pts), ultimaEntrega: o.log }, o.extra));
+    b.set(db.doc('puntos_log/' + o.log), { clienteUid: o.logDe || socio, delta: o.pts, motivo: 'Entrega a domicilio', pedidoId: ped, por: o.por || quien, ts: FV.serverTimestamp() });
+    if (o.marca) b.set(db.doc('pedidos/' + ped), { puntosAcreditados: true, clienteUid: socio }, { merge: true });
+    if (o.ref) { b.update(db.doc('clientes/' + o.ref), { puntos: FV.increment(o.refPts || o.pts), ultimoReferido: 'ref_' + socio });
+      b.set(db.doc('puntos_log/ref_' + socio), { clienteUid: o.ref, delta: o.refPts || o.pts, tipo: 'referido', referidoUid: socio, referidoNro: 60, por: quien, ts: FV.serverTimestamp() }); }
+    return b.commit(); };
+  await t('repartidor NO suma más puntos que los del pedido', () => assertFails(entrega('rep1', 'e1', 'soc2', { pts: 500 })));
+  await t('repartidor NO suma sin marcar el pedido', () => assertFails(entrega('rep1', 'e1', 'soc2', { marca: false })));
+  await t('repartidor NO suma a nombre de otro empleado', () => assertFails(entrega('rep1', 'e1', 'soc2', { por: 'admin1' })));
+  await t('repartidor NO cambia otros datos del socio', () => assertFails(entrega('rep1', 'e1', 'soc2', { extra: { nombre: 'X' } })));
+  await t('repartidor NO suma un pedido ya acreditado', () => assertFails(entrega('rep1', 'e3', 'soc2')));
+  await t('repartidor NO le suma a otro socio el pedido vinculado', () => assertFails(entrega('rep1', 'e2', 'inv1')));
+  await t('cajero NO suma por esta vía (solo con ticket)', () => assertFails(entrega('caj1', 'e1', 'soc2')));
+  await t('repartidor suma los puntos del pedido', () => assertSucceeds(entrega('rep1', 'e1', 'soc2')));
+  await t('repartidor NO los suma dos veces', () => assertFails(entrega('rep1', 'e1', 'soc2')));
+  await t('rol "chofer" suma un pedido ya vinculado al socio', () => assertSucceeds(entrega('cho1', 'e2', 'soc2')));
+  await t('repartidor busca por N° al que invitó (hasta 2)', () => assertSucceeds(user('rep1').collection('clientes').where('nroSocio', '==', 50).limit(2).get()));
+  await t('repartidor NO busca de a muchos', () => assertFails(user('rep1').collection('clientes').limit(50).get()));
+  await t('repartidor NO le paga de más al que invitó', () => assertFails(entrega('rep1', 'e4', 'ref1', { ref: 'inv1', refPts: 900 })));
+  await t('repartidor suma y el que invitó cobra lo mismo', () => assertSucceeds(entrega('rep1', 'e4', 'ref1', { ref: 'inv1' })));
+  await t('repartidor NO cambia los puntos de un pedido', () => assertFails(user('rep1').doc('pedidos/e5').update({ puntos: 9999 })));
+  await t('repartidor NO desmarca un pedido acreditado', () => assertFails(user('rep1').doc('pedidos/e1').update({ puntosAcreditados: false })));
+  await t('repartidor sigue marcando entregas con puntos', () => assertSucceeds(user('rep1').doc('pedidos/e5').set({ estado: 'entregado', historia: [{ ts: 3 }] }, { merge: true })));
+  await t('admin que reparte también suma', () => assertSucceeds(entrega('admin1', 'e5', 'soc2')));
+
   console.log('\n# Club: socios');
   await t('alta de socio con el N° que deja el contador (+1 en el mismo commit)', async () => {
     const db = user('nuevo1'); const b = db.batch();

@@ -33,7 +33,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         return tx.get(cref).then((cd) => R.leer(tx, fdb, plan, clienteUid).then((st) => {
           if (!cd.exists) throw new Error('socio inexistente');
           const nuevo = (cd.data().puntos || 0) + delta;
-          tx.update(cref, { puntos: nuevo });
+          // 'ultimaEntrega' es lo que le deja ver a la regla de /clientes que estos
+          // puntos salen de este pedido (firestore.rules: creditoPorEntrega).
+          tx.update(cref, { puntos: nuevo, ultimaEntrega: lref.id });
           tx.set(lref, { clienteUid: clienteUid, delta: delta, motivo: motivo || '', saldo: nuevo, pedidoId: pedidoId || null, por: por, ts: FV.serverTimestamp() });
           if (pref) tx.set(pref, { puntosAcreditados: true, clienteUid: clienteUid }, { merge: true });
           if (visitaId) tx.update(fdb.collection('visitas').doc(visitaId), { estado: 'atendido', puntos: delta, por: por, cierreTs: FV.serverTimestamp() });
