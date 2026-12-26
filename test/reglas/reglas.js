@@ -47,6 +47,7 @@ async function main() {
     await db.doc('Staff/admin1').set({ nombre: 'Matias' });                 // sin rol = admin
     await db.doc('Staff/caj1').set({ rol: 'cajero' });
     await db.doc('Staff/rep1').set({ rol: 'repartidor' });
+    await db.doc('Staff/cho1').set({ rol: 'chofer' });
     await db.doc('Staff/vend1').set({ rol: 'vendedor' });
     await db.doc('descuentos/VOLVE10').set({ pct: 10, activo: true, vence: '', tipo: 'campana' });
     await db.doc('descuentos/PAUSADO').set({ pct: 10, activo: false, vence: '', tipo: 'campana' });
@@ -107,6 +108,10 @@ async function main() {
 
   await t('coordenadas como texto numérico se aceptan', () => { const id = nid(); return assertSucceeds(anon().doc('pedidos/' + id).set(pedidoRetiro(id, { lat: '-34.62', lng: '-58.63' }))); });
   await t('repartidor NO crea pedidos', () => assertFails(user('rep1').doc('pedidos/p_staff2').set({ cliente: 'X' })));
+  await t('rol "chofer" = repartidor: NO crea pedidos', () => assertFails(user('cho1').doc('pedidos/p_staff3').set({ cliente: 'X' })));
+  await t('rol "chofer" NO lista socios', () => assertFails(user('cho1').collection('clientes').get()));
+  await t('rol "chofer" lista los pedidos', () => assertSucceeds(user('cho1').collection('pedidos').get()));
+  await t('rol "chofer" marca una entrega', () => assertSucceeds(user('cho1').doc('pedidos/' + PID).update({ historia: [{ ts: 2 }] })));
   await t('repartidor marca una entrega', () => assertSucceeds(user('rep1').doc('pedidos/' + PID).update({ estado: 'asignado', historia: [{ ts: 1 }] })));
 
   console.log('\n# Pedidos: lectura y borrado');

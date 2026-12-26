@@ -49,8 +49,10 @@ service cloud.firestore {
 
     // Rol del personal tal como figura en /Staff (sin campo = 'admin', ver arriba).
     // Solo tiene sentido después de isStaff().
+    // 'chofer' y 'repartidor' son lo mismo: en /Staff hay docs cargados con 'chofer'.
     function rolStaff() {
-      return get(/databases/$(database)/documents/Staff/$(request.auth.uid)).data.get('rol', 'admin');
+      let r = get(/databases/$(database)/documents/Staff/$(request.auth.uid)).data.get('rol', 'admin');
+      return r == 'chofer' ? 'repartidor' : r;
     }
 
     // CRM (ficha de clientes): el admin siempre; el resto del personal solo si su
