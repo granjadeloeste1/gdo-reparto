@@ -26,5 +26,14 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
         working-directory: test/reglas
-      - run: npm test
+      - name: Reglas contra el simulador
         working-directory: test/reglas
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee salida.txt
+      - name: Mostrar qué falló
+        if: failure()
+        working-directory: test/reglas
+        run: |
+          (grep -E '✗|rror|OK ·' salida.txt || tail -20 salida.txt) | head -30 | cut -c1-300 | awk 'BEGIN{printf "::error::"} {printf "%s%%0A", $0} END{print ""}'

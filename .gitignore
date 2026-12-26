@@ -14,3 +14,7 @@ Desktop.ini
 # Pruebas de reglas (test/)
 node_modules/
 firestore-debug.log
+test/reglas/node_modules/
+test/reglas/reglas-emulador.rules
+test/reglas/salida.txt
+test/reglas/*.log

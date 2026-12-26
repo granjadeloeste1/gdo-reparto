@@ -3,6 +3,7 @@
   "private": true,
   "description": "Pruebas de firestore.rules con el emulador (ver reglas.js)",
   "scripts": {
+    "pretest": "node -e \"require('fs').copyFileSync('../../firestore.rules','reglas-emulador.rules')\"",
     "test": "npx -y firebase-tools@13 emulators:exec --only firestore --project demo-gdo \"node reglas.js\""
   },
   "devDependencies": {
