@@ -151,3 +151,21 @@ test('cortes: filetear o trozar se cobra $500 el kilo en la mayorista; "entera" 
   assert.strictEqual(L.prepRecargo('SUPREMAS', 'En cubos', 'minorista'), 0);
   assert.strictEqual(L.prepRecargo('ALAS', 'En cubos', 'mayorista'), 0);
 });
+
+test('el chofer marca una entrega sin mandar los puntos ni el socio (la base se la rechazaría)', () => {
+  const { GDO: G } = require('./_panel').panel();
+  const escrito = [];
+  G.FB = { enabled: true, db: { collection: (c) => ({ doc: (id) => ({ set: (o, op) => { escrito.push({ c, id, o: JSON.parse(JSON.stringify(o)), op }); return Promise.resolve(); } }) }) } };
+  const db = G.Store.raw();
+  const p = { id: 'x1', cliente: 'PRUEBA', estado: 'en_ruta', puntos: 120, clienteUid: 'u1', historia: [] };
+  db.pedidos.push(p);
+  db.session = { userId: 'r1', rolActivo: 'repartidor' };
+  p.estado = 'entregado'; G.Store.upsertPedido(p);
+  const w = escrito.filter((x) => x.c === 'pedidos').pop();
+  assert.ok(w.op && w.op.merge);
+  assert.strictEqual(w.o.estado, 'entregado');
+  assert.ok(!('puntos' in w.o) && !('clienteUid' in w.o));
+  assert.strictEqual(p.puntos, 120);            // en pantalla no se pierde
+  db.session.rolActivo = 'admin'; G.Store.upsertPedido(p);
+  assert.strictEqual(escrito.filter((x) => x.c === 'pedidos').pop().o.puntos, 120);
+});
