@@ -47,3 +47,47 @@ test('con ticket: se cobra el total del ticket, no el estimado (Venta 20444: $11
   assert.match(t.sub, /\$113\.644/);
   assert.match(info({ formaPago: 'Efectivo', totalEstimado: 108000 }).sub, /estimado/);
 });
+
+/* EFECTIVO PARA RENDIR (28-dic-2026): siempre con el total del ticket de balanza, nunca con el estimado. */
+const armar = (peds, progreso) => {
+  const { GDO: G, db } = panel();
+  peds.forEach((p) => db.pedidos.push(p));
+  return { G, r: { pedidoIds: peds.map((p) => p.id), progreso } };
+};
+const EF = 'Efectivo al momento de la entrega', TR = 'Transferencia previo a la entrega';
+
+test('rendir: suma los tickets de lo entregado en efectivo y nada más', () => {
+  const { G, r } = armar([
+    { id: 'a', cliente: 'Ana', formaPago: EF, totalEstimado: 100000, totalTicket: 103450 },
+    { id: 'b', cliente: 'Beto', formaPago: EF, totalEstimado: 20000, totalTicket: 21300 },
+    { id: 'c', cliente: 'Caro', formaPago: TR, totalTicket: 50000 },
+    { id: 'd', cliente: 'Dani', formaPago: EF, totalTicket: 70000, pagado: true },
+    { id: 'e', cliente: 'Eva', formaPago: EF, totalTicket: 9000 },
+    { id: 'f', cliente: 'Fede', formaPago: EF, totalTicket: 8000 },
+  ], { a: 'entregado', b: 'entregado', c: 'entregado', d: 'entregado', e: 'no_entregado' });
+  assert.strictEqual(G.UI.efectivoRuta(r).total, 124750);
+  assert.match(G.UI.efectivoBox(r), /RENDIR \$124\.750/);
+});
+
+test('rendir: sin ticket no usa el estimado, lo avisa aparte', () => {
+  const { G, r } = armar([{ id: 'a', cliente: 'Ana <b>', formaPago: EF, totalEstimado: 100000 }], { a: 'entregado' });
+  const e = G.UI.efectivoRuta(r);
+  assert.strictEqual(e.total, 0);
+  assert.strictEqual(e.sinTicket.length, 1);
+  const h = G.UI.efectivoBox(r);
+  assert.match(h, /Sin ticket, no está sumado/);
+  assert.ok(!h.includes('100.000') && !h.includes('Ana <b>'));
+});
+
+test('rendir: manda lo que marcó el chofer en la puerta', () => {
+  const { G, r } = armar([
+    { id: 'a', formaPago: TR, totalTicket: 40000, cobro: { medio: 'efectivo' } },
+    { id: 'b', formaPago: EF, totalTicket: 30000, cobro: { medio: 'transferencia' } },
+    { id: 'c', formaPago: EF, totalTicket: 20000, cobro: { medio: 'no' } },
+    { id: 'd', formaPago: '', totalTicket: 10000 },
+  ], { a: 'entregado', b: 'entregado', c: 'entregado', d: 'entregado' });
+  const e = G.UI.efectivoRuta(r);
+  assert.strictEqual(e.total, 40000);
+  assert.strictEqual(e.sinDato.length, 1);
+  assert.strictEqual(G.UI.efectivoBox({ pedidoIds: [], progreso: {} }), '');
+});

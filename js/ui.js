@@ -243,6 +243,41 @@ window.GDO = window.GDO || {};
     if (/qr|mercado/.test(f)) return { cls: 'transf', txt: '📱 PAGA CON QR' + monto, sub: 'Cobrar con QR al entregar.' + deDonde };
     return { cls: 'sindato', txt: '❔ FORMA DE PAGO SIN DATO', sub: monto ? 'Total' + monto + '.' + deDonde : '' };
   }
+  /* EFECTIVO PARA RENDIR (pedido de Matías, 28-dic-2026): lo que el chofer tiene que entregar al terminar la ruta.
+     Suma SOLO las paradas entregadas que se cobraron en efectivo, y SIEMPRE con el total del ticket de balanza
+     que se le mandó al cliente (totalTicket), nunca con el estimado del pedido. Si a una le falta el ticket no
+     se inventa el monto: queda aparte en `sinTicket`. */
+  function cobroMedio(p) {
+    if (!p) return '';
+    if (p.cobro && p.cobro.medio) return p.cobro.medio;   // lo que marcó el chofer al entregar
+    if (p.pagado === true) return 'pagado';
+    const f = String(p.formaPago || '').toLowerCase();
+    return /efectivo/.test(f) ? 'efectivo' : /transfer|qr|mercado/.test(f) ? 'transferencia' : '';
+  }
+  function efectivoRuta(ruta) {
+    const pr = (ruta && ruta.progreso) || {};
+    const r = { total: 0, cobros: [], sinTicket: [], sinDato: [] };
+    ((ruta && ruta.pedidoIds) || []).filter((id) => pr[id] === 'entregado').forEach((id) => {
+      const p = GDO.Store.pedido(id);
+      if (!p) return;
+      const medio = cobroMedio(p);
+      if (!medio) { r.sinDato.push(p); return; }
+      if (medio !== 'efectivo') return;
+      const t = Math.round(Number(p.totalTicket) || 0);
+      if (t > 0) { r.total += t; r.cobros.push({ p, monto: t }); } else r.sinTicket.push(p);
+    });
+    return r;
+  }
+  function efectivoBox(ruta) {
+    const e = efectivoRuta(ruta), $ = (n) => '$' + n.toLocaleString('es-AR');
+    if (!e.cobros.length && !e.sinTicket.length && !e.sinDato.length) return '';
+    const quienes = (l) => l.map((p) => esc(p.cliente || 'Sin nombre')).join(', ');
+    return `<div class="pago-box efectivo"><div class="t">💵 EFECTIVO PARA RENDIR ${$(e.total)}</div>
+      ${e.cobros.map((c) => `<div class="s" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(c.p.cliente || 'Sin nombre')}</span><b>${$(c.monto)}</b></div>`).join('')}
+      ${e.cobros.length ? '<div class="s">Según el ticket de cada cliente.</div>' : ''}
+      ${e.sinTicket.length ? `<div class="s"><b>⚠️ Sin ticket, no está sumado:</b> ${quienes(e.sinTicket)}</div>` : ''}
+      ${e.sinDato.length ? `<div class="s"><b>⚠️ No dice cómo pagó:</b> ${quienes(e.sinDato)}</div>` : ''}</div>`;
+  }
   function pagoBox(p) {
     const i = pagoInfo(p);
     if (!i) return '';
@@ -330,7 +365,7 @@ window.GDO = window.GDO || {};
     n.querySelector('button').style.display = sinRed ? 'none' : '';
   }
 
-  GDO.UI = { esc, imgSegura, avisoSinc, h, toast, avisoRepetidos, specSegura, pagoInfo, pagoBox, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
+  GDO.UI = { esc, imgSegura, avisoSinc, h, toast, avisoRepetidos, specSegura, pagoInfo, pagoBox, cobroMedio, efectivoRuta, efectivoBox, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
     ESTADO_CHIP, ROL_CHIP, estadoChip, esRetiro, modalidadDe, modalidadChip, MODALIDAD_CHIP, MODALIDAD_T, tipoDe, TIPOS, TIPO_T, TIPO_IC, TIPO_CHIP, fechaEfectiva,
     vendedorDe, vendedorIdDe, vendedorChip, linkVendedor, deVendedor, vendedorForzado, vendedoresLista, selectVendedor };
 })();

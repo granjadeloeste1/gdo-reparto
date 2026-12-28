@@ -80,12 +80,16 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     // El chofer ve solo sus rutas activas: NO mostramos borradores ni las
     // FINALIZADAS (una vez que terminó la ruta, desaparece de su panel).
     const rutas = Store.rutasDe(me.id).filter((r) => r.estado !== 'borrador' && r.estado !== 'finalizada').sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+    // La ruta terminada HOY sigue a la vista solo por el efectivo que tiene que rendir.
+    const d = new Date(), hoy = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    const rendir = Store.rutasDe(me.id).filter((r) => r.estado === 'finalizada' && r.fecha === hoy && GDO.UI.efectivoBox(r));
     mount.className = '';
     mount.innerHTML = `
       <div class="driver">
         ${driverTop(me, false)}
         <div class="driver-body">
           <h2 style="margin:6px 0 14px">Mis rutas</h2>
+          ${rendir.map((r) => `<div class="dstop"><div class="cli">${esc(r.nombre)} · terminada</div>${GDO.UI.efectivoBox(r)}</div>`).join('')}
           ${rutas.length ? rutas.map((r) => {
             const veh = Store.vehiculos().find((v) => v.id === r.vehiculoId);
             return `<div class="dstop" data-open="${esc(r.id)}" style="cursor:pointer">
@@ -293,7 +297,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
               </div>
             </div>
 
-            ${ruta.estado === 'finalizada' ? `<div class="note" style="background:#e3f5ea;border-color:#9ad9b4;color:#1d7a44"><b>Ruta finalizada.</b> ${hechos} de ${ord.length} paradas resueltas.</div>` : ''}
+            ${ruta.estado === 'finalizada' ? `<div class="note" style="background:#e3f5ea;border-color:#9ad9b4;color:#1d7a44"><b>Ruta finalizada.</b> ${hechos} de ${ord.length} paradas resueltas.</div>${GDO.UI.efectivoBox(ruta)}` : ''}
 
             <div class="panel" style="margin-bottom:14px"><div class="panel-b flush"><div id="dmap" class="mapbox" style="height:240px"></div></div></div>
 
@@ -384,6 +388,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           <div class="hd"><div style="display:flex;gap:10px"><div class="seq">🏁</div>
             <div><div class="cli">Volver al punto final</div><div class="dir">${esc((retPoint && retPoint.nombre) || ruta.destino.nombre || 'Depósito')}</div></div></div>
             ${ruta.estado === 'finalizada' ? '<span class="chip chip-entreg">✓ Ruta finalizada</span>' : ''}</div>
+          ${allResolved && ruta.estado !== 'finalizada' ? GDO.UI.efectivoBox(ruta) : ''}
           <div class="eta">⏱ Regreso estimado ${fmtHora(calc.regresoMin)}</div>
           ${aceptada && ruta.estado !== 'finalizada' ? `<div class="acts">
               <a class="btn btn-dark full" href="${retNav}" target="_blank"${retNav === '#' ? ' style="opacity:.5;pointer-events:none"' : ''}>🧭 Navegar al depósito</a>
@@ -401,8 +406,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       };
       box.querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => {
         const p = Store.pedido(b.dataset.ok);
-        comprobanteModal(p, (pod) => {
+        comprobanteModal(p, (pod, medio) => {
           ruta.estado = 'en_curso';
+          if (medio) p.cobro = { medio, ts: Date.now(), por: me.id };
           if (pod) p.pod = pod;
           setEstado(p, 'entregado', 'Entregado', pod && pod.receptor ? 'Recibió: ' + pod.receptor : '');
           toast('Entrega confirmada', 'ok');
@@ -454,7 +460,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         const p = Store.pedido(b.dataset.undo);
         confirmDlg(`Reabrir la entrega de "${p.cliente}" para volver a marcarla. ¿Confirmás?`, () => {
           delete ruta.progreso[p.id];
-          p.estado = 'en_ruta'; p.salteado = false;
+          p.estado = 'en_ruta'; p.salteado = false; p.cobro = null;
           p.historia = p.historia || [];
           p.historia.push({ ts: Date.now(), est: 'reabierto', detalle: 'Corrección del chofer', por: me.id });
           Store.upsertRuta(ruta); Store.upsertPedido(p); Store.save();
@@ -463,12 +469,12 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           render();
         }, 'Reabrir');
       });
-      const finalizar = (msg) => confirmDlg(msg, () => {
+      const finalizar = (msg) => confirmDlg(msg + (GDO.UI.efectivoRuta(ruta).total ? ' Efectivo para rendir: $' + GDO.UI.efectivoRuta(ruta).total.toLocaleString('es-AR') + '.' : ''), () => {
         ruta.estado = 'finalizada';
         orden().forEach((p) => { const st = ruta.progreso[p.id]; if (st !== 'entregado' && st !== 'no_entregado') { p.estado = 'pendiente'; p.rutaId = null; p.salteado = false; Store.upsertPedido(p); } });
         pararGPSChofer(); // ruta finalizada: dejamos de publicar el GPS
         Store.upsertRuta(ruta); Store.save();
-        Store.admins().forEach((a) => Store.pushNotif(a.id, `Ruta "${ruta.nombre}" finalizada por ${me.nombre.split(' ')[0]}.`, { tipo: 'ruta', rutaId: ruta.id }));
+        Store.admins().forEach((a) => Store.pushNotif(a.id, `Ruta "${ruta.nombre}" finalizada por ${me.nombre.split(' ')[0]}. Efectivo para rendir: $${GDO.UI.efectivoRuta(ruta).total.toLocaleString('es-AR')}.`, { tipo: 'ruta', rutaId: ruta.id }));
         toast('Ruta finalizada', 'ok'); go('#/mis-rutas'); // cerramos: volvemos a la lista
       }, 'Confirmar', 'btn-verde');
       const fin = mount.querySelector('#d-fin');
@@ -517,9 +523,15 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     // Todo opcional (el chofer puede confirmar sin nada), pero deja constancia.
     // La foto se comprime antes de guardar para no inflar Firestore.
     function comprobanteModal(p, onOk) {
+      // Cómo pagó en la puerta: viene marcado lo que dijo el cliente y el chofer lo cambia si pagó de otra forma.
+      const preguntaPago = p.pagado !== true;
+      let medio = preguntaPago ? GDO.UI.cobroMedio(p) : '';
+      const totTicket = Math.round(Number(p.totalTicket) || 0);
       const m = modal({
         title: 'Comprobante de entrega', width: 460,
         bodyHTML: `
+          ${preguntaPago ? `<div class="field"><label>💵 ¿Cómo pagó?${totTicket ? ' Ticket: $' + totTicket.toLocaleString('es-AR') : ''}</label>
+            <div class="cobro-op">${[['efectivo', 'Efectivo'], ['transferencia', 'Transferencia o QR'], ['no', 'No pagó']].map(([v, t]) => `<button type="button" class="btn ${medio === v ? 'btn-primary' : 'btn-ghost'}" data-medio="${v}">${t}</button>`).join('')}</div></div>` : ''}
           <div class="field"><label>📷 Foto (opcional)</label>
             <input type="file" accept="image/*" capture="environment" id="pod-foto"/>
             <img id="pod-prev" style="display:none;margin-top:8px;max-width:100%;border-radius:10px;border:1px solid #e3e3e3"/>
@@ -533,6 +545,10 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           <div class="note">Podés confirmar sin foto ni firma. Quedan guardadas como respaldo de la entrega.</div>`,
         footHTML: `<button class="btn btn-ghost" data-c>Cancelar</button><button class="btn btn-verde" data-ok>✓ Confirmar entrega</button>`,
         onMount(node, close) {
+          node.querySelectorAll('[data-medio]').forEach((b) => b.onclick = () => {
+            medio = b.dataset.medio;
+            node.querySelectorAll('[data-medio]').forEach((x) => { x.className = 'btn ' + (x === b ? 'btn-primary' : 'btn-ghost'); });
+          });
           let fotoData = '';
           const prev = node.querySelector('#pod-prev');
           const inp = node.querySelector('#pod-foto');
@@ -546,13 +562,14 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           node.querySelector('#pod-clear').onclick = () => firma.limpiar();
           node.querySelector('[data-c]').onclick = close;
           node.querySelector('[data-ok]').onclick = () => {
+            if (preguntaPago && !medio) { toast('Marcá cómo pagó', 'err'); return; }
             const receptor = node.querySelector('#pod-rec').value.trim();
             const firmaData = firma.dataURL();
             const pod = (fotoData || firmaData || receptor)
               ? { foto: fotoData || '', firma: firmaData || '', receptor, ts: Date.now() }
               : null;
             close();
-            onOk(pod);
+            onOk(pod, medio);
           };
         },
       });

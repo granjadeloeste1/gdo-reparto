@@ -58,6 +58,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
               const e = r.pedidoIds.filter((id) => pr[id] === 'entregado').length;
               const n = r.pedidoIds.filter((id) => pr[id] === 'no_entregado').length;
               return (e || n) ? `<div class="small muted" style="margin-top:4px">✓ ${e} entregados${n ? ` · ✕ ${n} no` : ''} de ${r.pedidoIds.length}</div>` : '';
+            })()}${(() => {
+              const e = GDO.UI.efectivoRuta(r);
+              return (e.total || e.sinTicket.length) ? `<div class="small" style="margin-top:4px"><b>💵 A rendir $${e.total.toLocaleString('es-AR')}</b>${e.sinTicket.length ? ` · ${e.sinTicket.length} sin ticket` : ''}</div>` : '';
             })()}</td>
             <td class="t-actions">
               <button class="btn btn-ghost btn-sm" data-open="${esc(r.id)}">Abrir</button>
