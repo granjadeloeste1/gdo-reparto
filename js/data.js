@@ -64,7 +64,55 @@ window.GDO = window.GDO || {};
        servidor, aparece un cartel fijo con la hora del último dato bueno y el botón Recargar;
      · si la base rechaza un cambio, se avisa en el momento (antes parecía guardado). */
   const sinc = { okTs: Date.now(), roto: false, fallas: 0 };
+  /* EL CHOFER SIGUE SIN SEÑAL (29-dic-2026). Lo que marca queda guardado en el celular (la cola de
+     Firestore, que sobrevive a cerrar la app) y se manda solo cuando vuelve la señal. Acá se lleva la
+     cuenta de qué pedidos faltan mandar, para decírselo y para no dejarlo cerrar sesión con eso adentro. */
+  const PKEY = 'gdo_por_mandar';
+  const esChofer = () => !!(db && db.session && db.session.rolActivo === 'repartidor');
+  const porMandar = new Map();   // pedidoId -> { n: escrituras en camino, ts }
+  const guardarPorMandar = () => { try { if (porMandar.size) localStorage.setItem(PKEY, JSON.stringify([...porMandar.keys()])); else localStorage.removeItem(PKEY); } catch (e) {} };
+  function anotarEnvio(id, promesa) {
+    if (!promesa || !promesa.then) return;
+    const x = porMandar.get(id) || { n: 0, ts: Date.now() };
+    x.n++; porMandar.set(id, x); guardarPorMandar();
+    const fin = () => { x.n--; if (x.n <= 0 && porMandar.get(id) === x) porMandar.delete(id); guardarPorMandar(); pintarSenal(); };
+    promesa.then(fin, fin);
+    pintarSenal();
+  }
+  // Lo que quedó de antes de cerrar o recargar: se borra de la cuenta cuando Firestore confirma que mandó todo.
+  function retomarEnvios() {
+    let ids = []; try { ids = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) {}
+    if (!Array.isArray(ids) || !ids.length || !GDO.FB.db.waitForPendingWrites) return;
+    const viejos = ids.map((id) => { const x = porMandar.get(id) || { n: 0, ts: Date.now() - 7000 }; x.n++; porMandar.set(id, x); return [id, x]; });
+    pintarSenal();
+    GDO.FB.db.waitForPendingWrites().then(() => {
+      viejos.forEach(([id, x]) => { x.n--; if (x.n <= 0 && porMandar.get(id) === x) porMandar.delete(id); });
+      guardarPorMandar(); pintarSenal();
+    }).catch(() => {});
+  }
+  function sinSenal() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+    return sinc.fallas >= 2 || [...porMandar.values()].some((x) => Date.now() - x.ts > 12000);
+  }
+  function pintarSenal() {
+    if (!GDO.UI || !GDO.UI.avisoSenal) return;
+    GDO.UI.avisoSenal(!_saliendo && esChofer() ? { sin: sinSenal(), faltan: porMandar.size } : null);
+  }
+  /* De a una por vez: sin señal, la posición (cada 15 s) no se amontona en la cola; queda solo la última. */
+  const _deAUna = {};
+  function deAUna(clave, mandar) {
+    const x = _deAUna[clave] || (_deAUna[clave] = { ocupado: false, sigue: null });
+    if (x.ocupado) { x.sigue = mandar; return; }
+    let p = null;
+    try { p = mandar(); } catch (e) {}
+    if (!p || !p.then) return;
+    x.ocupado = true;
+    const fin = () => { x.ocupado = false; const s = x.sigue; x.sigue = null; if (s) deAUna(clave, s); };
+    p.then(fin, fin);
+  }
   function pintarSinc() {
+    pintarSenal();
+    if (esChofer() && !sinc.roto) { if (GDO.UI && GDO.UI.avisoSinc) GDO.UI.avisoSinc(0); return; }   // el chofer tiene su propio cartel
     const mal = !_saliendo && (sinc.roto || sinc.fallas >= 2);
     if (GDO.UI && GDO.UI.avisoSinc) GDO.UI.avisoSinc(mal ? sinc.okTs : 0);
   }
@@ -90,7 +138,11 @@ window.GDO = window.GDO || {};
   // milanesas a las 00:00 y al ubicar el pedido a mano el panel guardó los productos de antes).
   function fsMerge(coll, id, cambios) {
     if (!fsOn() || !id || !cambios || !Object.keys(cambios).length) return;
-    try { cuidar(GDO.FB.db.collection(coll).doc(id).set(fsClean(Object.assign({ id: id }, cambios)), { merge: true }), coll); } catch (e) {}
+    try {
+      const pr = GDO.FB.db.collection(coll).doc(id).set(fsClean(Object.assign({ id: id }, cambios)), { merge: true });
+      cuidar(pr, coll);
+      if (coll === 'pedidos' && esChofer()) anotarEnvio(id, pr);
+    } catch (e) {}
   }
   function fsDel(coll, id) {
     if (!fsOn() || !id) return;
@@ -145,7 +197,10 @@ window.GDO = window.GDO || {};
         demoraDefaultMin: typeof r.demoraDefaultMin === 'number' ? r.demoraDefaultMin : 0,
         paradas, actualizado: Date.now() };
       // Con las reglas viejas (antes de publicar las nuevas) esto se rechaza: no pasa nada.
-      return GDO.FB.db.collection('seguimiento').doc(r.id).set(doc);
+      const mandar = () => { const q = GDO.FB.db.collection('seguimiento').doc(r.id).set(doc); q.catch(() => {}); return q; };
+      // Terminada la ruta se manda ya mismo: la posición del chofer tiene que dejar de verse.
+      // Y lo que esperaba turno se descarta, para que no salga después y la vuelva a mostrar.
+      if (r.estado === 'finalizada') { const e = _deAUna['seg:' + r.id]; if (e) e.sigue = null; mandar(); } else deAUna('seg:' + r.id, mandar);
     }).catch(() => {});
   }
 
@@ -462,7 +517,12 @@ window.GDO = window.GDO || {};
     };
     setInterval(ponerseAlDia, 3 * 60000);
     document.addEventListener('visibilitychange', ponerseAlDia);
-    seedFirestore().then(() => {
+    retomarEnvios();
+    ['online', 'offline'].forEach((ev) => window.addEventListener(ev, () => { if (ev === 'online') { alDiaTs = 0; ponerseAlDia(); } pintarSenal(); }));
+    pintarSenal(); setInterval(pintarSenal, 5000);
+    // Las escuchas arrancan ya, sin esperar a la red: sin señal muestran lo guardado en el celular.
+    seedFirestore();
+    {
       FS_COLLS.forEach((c) => {
         GDO.FB.db.collection(c).onSnapshot((snap) => {
           const arr = snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id }));
@@ -494,7 +554,7 @@ window.GDO = window.GDO || {};
           scheduleRender();
         }, (err) => { console.warn('[GDO] onSnapshot ' + c, err && err.code); if (['pedidos', 'rutas', 'users'].includes(c)) sincFalla(true); if (c === 'users' && _usersResolve) { _usersResolve(); _usersResolve = null; } });
       });
-    });
+    }
   }
 
   let db = load();
@@ -701,8 +761,12 @@ window.GDO = window.GDO || {};
       persist(db);
       // El chofer nunca manda los puntos ni el socio al marcar una entrega: con una copia vieja los
       // pisaría, y la base le rechaza la entrega entera (firestore.rules: repartidorNoTocaPuntos).
-      if (!cambios && db.session && db.session.rolActivo === 'repartidor') {
-        cambios = Object.assign({}, full); delete cambios.puntos; delete cambios.puntosAcreditados; delete cambios.clienteUid;
+      // (también si el pedido se refrescó mientras tenía abierto el comprobante: ahí `p` es la copia de antes)
+      if (esChofer() && (!cambios || 'cliente' in p)) {
+        // Solo lo que marca el chofer: si estuvo sin señal, no pisa lo que cambiaron la oficina o el bot (el total del ticket, la dirección).
+        cambios = {};
+        ['estado', 'salteado', 'historia', 'cobro', 'pod'].forEach((k) => { if (full[k] !== undefined) cambios[k] = full[k]; });
+        if (full.rutaId === null) cambios.rutaId = null;   // terminó la ruta sin entregarlo: vuelve a pendientes
       }
       if (cambios) fsMerge('pedidos', full.id, cambios); else fsSet('pedidos', full);
       // Si el pedido está en una ruta, mantené sincronizadas las coordenadas que la
@@ -712,9 +776,10 @@ window.GDO = window.GDO || {};
         const r = db.rutas.find((x) => x.id === full.rutaId);
         if (r && (r.pedidoIds || []).includes(full.id)) {
           r.coords = r.coords || {};
+          const antes = estable(r.coords[full.id]);
           if (full.lat != null && full.lng != null) r.coords[full.id] = { lat: full.lat, lng: full.lng };
           else delete r.coords[full.id];
-          fsSet('rutas', r);
+          if (estable(r.coords[full.id]) !== antes) fsSet('rutas', r);
         }
       }
       return p;
@@ -888,6 +953,23 @@ window.GDO = window.GDO || {};
       else { r.id = uid('r'); db.rutas.push(r); full = r; }
       persist(db); fsSet('rutas', full); return r;
     },
+    /* Lo que cambia el CHOFER en su ruta: manda solo eso, no la ruta entera. Con la ruta entera, al volver
+       la señal borraba las paradas que la oficina había sumado mientras tanto.
+       parada: id de la que marcó o reabrió · orden: true si reordenó · estado: true si lo cambió. */
+    avanceRuta(r, { parada, orden, estado } = {}) {
+      const full = Object.assign(db.rutas.find((x) => x.id === r.id) || r, r);
+      persist(db);
+      if (fsOn()) {
+        const u = {};
+        if (estado) u.estado = full.estado;
+        if (full.choferPos) u.choferPos = full.choferPos;
+        if (orden) u.orden = full.orden;
+        if (parada) { const st = (full.progreso || {})[parada]; u['progreso.' + parada] = st || firebase.firestore.FieldValue.delete(); }
+        try { cuidar(GDO.FB.db.collection('rutas').doc(full.id).update(u), 'rutas'); } catch (e) { console.warn('[GDO] avance', e); }
+      }
+      publicarSeguimiento(full);
+    },
+    porMandar: () => porMandar.size,
     // Posición GPS del chofer EN VIVO. Se escribe seguido (cada ~15s) mientras
     // reparte, así que usamos update() de UN solo campo (no reescribimos toda la
     // ruta) para que sea liviano. La página de seguimiento del cliente lee este
@@ -896,7 +978,11 @@ window.GDO = window.GDO || {};
     setChoferPos(rutaId, pos) {
       const r = db.rutas.find((x) => x.id === rutaId);
       if (r) { r.choferPos = pos; persist(db); }
-      if (fsOn()) { try { GDO.FB.db.collection('rutas').doc(rutaId).update({ choferPos: pos }).catch(() => {}); } catch (e) {} }
+      if (fsOn()) deAUna('gps:' + rutaId, () => {
+        const x = db.rutas.find((y) => y.id === rutaId);
+        if (!x || x.estado === 'finalizada' || !x.choferPos) return null;
+        const q = GDO.FB.db.collection('rutas').doc(rutaId).update({ choferPos: x.choferPos }); q.catch(() => {}); return q;
+      });
       // La copia pública (seguimiento del cliente) se reescribe entera: de paso,
       // una ruta armada antes de que existiera queda publicada sola.
       if (r) publicarSeguimiento(r);

@@ -7,7 +7,7 @@ window.GDO = window.GDO || {};
   const root = () => document.getElementById('app');
   // Versión visible en el pie (subir junto con el CACHE del sw.js en cada deploy)
   // para verificar de un vistazo que la app esté actualizada.
-  const VERSION = 'v195';
+  const VERSION = 'v196';
   GDO.VERSION = VERSION;
   GDO.footHTML = () => `<div class="gdo-foot" style="text-align:center;font-size:10.5px;color:#9a9a9d;padding:16px 10px 26px;opacity:.85;line-height:1.4">Propiedad de Granja del Oeste<sup style="font-size:8px">®</sup> · ${VERSION}</div>`;
 
@@ -124,7 +124,13 @@ window.GDO = window.GDO || {};
     // Cerrar sesión: limpia la sesión local + cierra Firebase Auth y recarga
     // para dejar todo en estado limpio (sin listeners de Firestore colgados).
     // Espera a que se borre la copia local (máx. 4 s) y recién ahí recarga.
-    logout() {
+    logout(igual) {
+      // Cerrar sesión borra la copia del celular: con entregas sin mandar, se perderían.
+      const f = Store.porMandar();
+      if (f && !igual) {
+        GDO.UI.confirmDlg('Hay ' + (f === 1 ? '1 pedido marcado que todavía no se mandó' : f + ' pedidos marcados que todavía no se mandaron') + '. Si cerrás la sesión ahora, se pierde lo que marcaste. Esperá a tener señal: se manda solo.', () => App.logout(true), 'Cerrar y perderlo');
+        return;
+      }
       const recargar = () => location.reload();
       Promise.race([Promise.resolve(Store.logout()), new Promise((r) => setTimeout(r, 4000))]).then(recargar, recargar);
     },

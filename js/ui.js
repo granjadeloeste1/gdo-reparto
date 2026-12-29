@@ -365,7 +365,21 @@ window.GDO = window.GDO || {};
     n.querySelector('button').style.display = sinRed ? 'none' : '';
   }
 
-  GDO.UI = { esc, imgSegura, avisoSinc, h, toast, avisoRepetidos, specSegura, pagoInfo, pagoBox, cobroMedio, efectivoRuta, efectivoBox, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
+  // Cartel del chofer cuando se corta la señal. e = { sin, faltan } o null para sacarlo.
+  let _faltaban = 0;
+  function avisoSenal(e) {
+    let n = document.getElementById('aviso-senal');
+    const f = e ? e.faltan : 0, cosas = f === 1 ? '1 pedido' : f + ' pedidos';
+    if (e && !e.sin && !f && _faltaban) toast('✅ Volvió la señal: se mandó todo', 'ok');
+    if (!e || !e.sin) _faltaban = f && _faltaban ? f : 0; else _faltaban = f;
+    if (!e || (!e.sin && !_faltaban)) { if (n) n.remove(); return; }
+    if (!n) { n = h('<div id="aviso-senal" class="aviso-senal no-print" role="status"></div>'); document.body.prepend(n); }
+    n.classList.toggle('mandando', !e.sin);
+    n.textContent = !e.sin ? '⏳ Volvió la señal: mandando ' + cosas + '…'
+      : '📵 Sin señal. Seguí tranquilo' + (f ? ': ' + cosas + (f === 1 ? ' guardado, se manda solo' : ' guardados, se mandan solos') + ' cuando vuelva.' : ', podés marcar las entregas igual.');
+  }
+
+  GDO.UI = { esc, imgSegura, avisoSinc, avisoSenal, h, toast, avisoRepetidos, specSegura, pagoInfo, pagoBox, cobroMedio, efectivoRuta, efectivoBox, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
     ESTADO_CHIP, ROL_CHIP, estadoChip, esRetiro, modalidadDe, modalidadChip, MODALIDAD_CHIP, MODALIDAD_T, tipoDe, TIPOS, TIPO_T, TIPO_IC, TIPO_CHIP, fechaEfectiva,
     vendedorDe, vendedorIdDe, vendedorChip, linkVendedor, deVendedor, vendedorForzado, vendedoresLista, selectVendedor };
 })();

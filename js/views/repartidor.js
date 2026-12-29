@@ -204,13 +204,15 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     }
 
     function setEstado(p, est, accionLabel, detalle) {
+      const arranca = ruta.estado !== 'en_curso';
+      ruta.estado = 'en_curso';
       ruta.progreso[p.id] = est;
       p.estado = est === 'salteado' ? 'salteado' : est;
       if (est === 'salteado') p.salteado = true;
       p.historia = p.historia || [];
       p.historia.push({ ts: Date.now(), est, detalle: detalle || '', por: me.id });
       ruta.choferPos = medir(ruta);   // al marcar una parada, se cuenta de una hacia la que sigue
-      Store.upsertRuta(ruta); Store.upsertPedido(p); Store.save();
+      Store.avanceRuta(ruta, { parada: p.id, estado: arranca }); Store.upsertPedido(p); Store.save();
       avisar(p, accionLabel, detalle);
       render();
     }
@@ -377,12 +379,11 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         ruta.estado = 'aceptada';
         // No congelamos la salida: con "salir ahora" los horarios siguen siendo
         // en vivo (hora actual) tanto para el chofer como para el cliente.
-        Store.upsertRuta(ruta); ruta.pedidoIds.forEach((id)=>{const p=Store.pedido(id); if(p && p.estado!=='entregado' && p.estado!=='no_entregado'){ p.estado='en_ruta'; Store.upsertPedido(p); }}); Store.save(); toast('Ruta aceptada. ¡Buen reparto!', 'ok'); render();
+        Store.avanceRuta(ruta, { estado: true }); ruta.pedidoIds.forEach((id)=>{const p=Store.pedido(id); if(p && p.estado!=='entregado' && p.estado!=='no_entregado'){ p.estado='en_ruta'; Store.upsertPedido(p); }}); Store.save(); toast('Ruta aceptada. ¡Buen reparto!', 'ok'); render();
       };
       box.querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => {
         const p = Store.pedido(b.dataset.ok);
         comprobanteModal(p, (pod, medio) => {
-          ruta.estado = 'en_curso';
           if (medio) p.cobro = { medio, ts: Date.now(), por: me.id };
           if (pod) p.pod = pod;
           setEstado(p, 'entregado', 'Entregado', pod && pod.receptor ? 'Recibió: ' + pod.receptor : '');
@@ -398,6 +399,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       box.querySelectorAll('[data-cerca]').forEach((b) => b.addEventListener('click', () => {
         const p = Store.pedido(b.dataset.cerca);
         if (!p) return;
+        // El aviso tiene que salir AHORA: guardado para después le llegaría tarde al cliente.
+        if (navigator.onLine === false) { toast('📵 Sin señal: el aviso no puede salir. Probá de nuevo cuando vuelva.', 'err'); return; }
         b.disabled = true;
         const ahora = Date.now();
         const cambio = { id: p.id, avisoCerca: { estado: 'pendiente', ts: ahora, texto: textoCerca(p), por: (GDO.FB && GDO.FB.uid) || (me && me.id) || null } };
@@ -418,12 +421,12 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       }));
       box.querySelectorAll('[data-no]').forEach((b) => b.onclick = () => {
         const p = Store.pedido(b.dataset.no);
-        motivoModal('Motivo de no entrega', (mot) => { ruta.estado='en_curso'; setEstado(p, 'no_entregado', 'No entregado', mot); toast('Marcado como no entregado · aviso enviado', 'err'); });
+        motivoModal('Motivo de no entrega', (mot) => { setEstado(p, 'no_entregado', 'No entregado', mot); toast('Marcado como no entregado · aviso enviado', 'err'); });
       });
       box.querySelectorAll('[data-skip]').forEach((b) => b.onclick = () => {
         const p = Store.pedido(b.dataset.skip);
         confirmDlg(`Saltear "${p.cliente}". Pasás a la próxima entrega y esta queda PENDIENTE en el recorrido. Se avisa a quien cargó el pedido y a administración. ¿Confirmás?`, () => {
-          ruta.estado='en_curso'; setEstado(p, 'salteado', 'Parada salteada (queda pendiente)'); toast('Parada salteada · vuelve como pendiente', '');
+          setEstado(p, 'salteado', 'Parada salteada (queda pendiente)'); toast('Parada salteada · vuelve como pendiente', '');
         }, 'Saltear');
       });
       // sumar puntos a posteriori (volvió la señal, o el cliente escaneó tarde)
@@ -438,7 +441,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           p.estado = 'en_ruta'; p.salteado = false; p.cobro = null;
           p.historia = p.historia || [];
           p.historia.push({ ts: Date.now(), est: 'reabierto', detalle: 'Corrección del chofer', por: me.id });
-          Store.upsertRuta(ruta); Store.upsertPedido(p); Store.save();
+          Store.avanceRuta(ruta, { parada: p.id }); Store.upsertPedido(p); Store.save();
           avisar(p, 'Entrega reabierta para corrección');
           toast('Entrega reabierta · podés volver a marcarla', '');
           render();
@@ -448,7 +451,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         ruta.estado = 'finalizada';
         orden().forEach((p) => { const st = ruta.progreso[p.id]; if (st !== 'entregado' && st !== 'no_entregado') { p.estado = 'pendiente'; p.rutaId = null; p.salteado = false; Store.upsertPedido(p); } });
         pararGPSChofer(); // ruta finalizada: dejamos de publicar el GPS
-        Store.upsertRuta(ruta); Store.save();
+        Store.avanceRuta(ruta, { estado: true }); Store.save();
         Store.admins().forEach((a) => Store.pushNotif(a.id, `Ruta "${ruta.nombre}" finalizada por ${me.nombre.split(' ')[0]}. Efectivo para rendir: $${GDO.UI.efectivoRuta(ruta).total.toLocaleString('es-AR')}.`, { tipo: 'ruta', rutaId: ruta.id }));
         toast('Ruta finalizada', 'ok'); go('#/mis-rutas'); // cerramos: volvemos a la lista
       }, 'Confirmar', 'btn-verde');
@@ -469,7 +472,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           ruta.orden = hechos.map((p) => p.id).concat(opt.map((p) => p.id));
           if (enReparto()) ruta.choferPos = medir(ruta);
           _road = null; _roadSig = ''; // forzar recálculo del trazado real por calles
-          Store.upsertRuta(ruta); Store.save();
+          Store.avanceRuta(ruta, { orden: true }); Store.save();
           toast('Recorrido reoptimizado' + (enVivo ? ' desde tu ubicación' : '') + ' ✓', 'ok');
           render();
         };
@@ -568,7 +571,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     function creditarEntrega(p) {
       if (!p || !(p.puntos > 0) || p.puntosAcreditados) return;
       const fdb = clubDB();
-      if (!fdb) { toast('Sin conexión: los Puntos GDO se cargan cuando vuelva la señal (botón ⭐).', ''); return; }
+      if (!fdb || navigator.onLine === false) { toast('Sin conexión: los Puntos GDO se cargan cuando vuelva la señal (botón ⭐).', ''); return; }
       // Pedido online YA vinculado a un socio (se logueó en la tienda): su identidad
       // quedó probada al loguearse, así que acreditamos directo, sin escanear.
       if (p.clienteUid) {
