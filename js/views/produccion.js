@@ -479,7 +479,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         <button class="btn btn-ghost btn-sm" id="pr-man">Mañana</button>
         <label class="pr-check"><input type="checkbox" id="pr-cerr" ${incluirCerrados ? 'checked' : ''}/> Incluir lo ya entregado / retirado</label>
         <div class="spacer"></div>
-        <button class="btn btn-ghost" id="pr-xls" title="Comanda y pedidos para armar, en dos hojas">📊 Excel</button>
+        <button class="btn btn-ghost" id="pr-xls" title="Comanda y pedidos para armar, en dos hojas">📊 Excel comanda</button>
+        <button class="btn btn-ghost" id="pr-xls-ped" title="Una tabla con los pedidos uno por uno, lista para cargar en eNvuelta">📊 Excel pedidos</button>
         <button class="btn btn-ghost" data-pdf="com">📄 PDF comanda</button>
         <button class="btn btn-ghost" data-pdf="ped">📄 PDF pedidos para armar</button>
       </div>
@@ -581,6 +582,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       window.print();
     });
     c.querySelector('#pr-xls').onclick = () => bajarExcel(com, list);
+    c.querySelector('#pr-xls-ped').onclick = () => bajarExcelPedidos(list);
     c.querySelectorAll('[data-pdf]').forEach((b) => b.onclick = () => bajarPDF(b.dataset.pdf, c));
   };
 
@@ -690,6 +692,57 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       X.utils.book_append_sheet(wb, hoja(f2, [52, 14, 20, 11, 18, 36]), 'Pedidos para armar');
       X.writeFile(wb, nombreArchivo('produccion', 'xlsx'));
       toast('Excel descargado ✓', 'ok');
+    }).catch(() => toast('No se pudo armar el Excel (¿sin internet?)', 'err'));
+  }
+
+  /* EXCEL DE PEDIDOS, UNO POR UNO (pedido de Matías, 29-dic-2026): para cargarlos en eNvuelta.
+     Una tabla común, con los títulos en la primera fila: un renglón por producto, y el número y el
+     cliente repetidos en cada renglón para saber de quién es. El total va solo en el primero: si se
+     repitiera, al sumar la columna daría de más. El número es el del pedido en Rutas y no cambia: si
+     se baja y se carga de nuevo, el pedido se actualiza y no se duplica.
+     Cantidad y unidad van siempre juntas: lo que se pesa, en kilos; el resto, en su envase. */
+  const COLS_PEDIDOS = [['Número de pedido', 24], ['Cliente', 28], ['Teléfono', 17], ['Forma de entrega', 20], ['Fecha de entrega', 16], ['Horario', 14], ['Dirección', 34], ['Localidad', 20], ['Indicaciones', 30],
+    ['Producto', 46], ['Presentación', 26], ['Cantidad', 10], ['Unidad', 10], ['Total', 12], ['Pagado', 9], ['Medio de pago', 16], ['Notas', 40]];
+  // Lo que ya va en su propia columna no se repite en las notas.
+  const RE_NOTA_REPETIDA = /^(mayorista|minorista|retiro en sucursal|env[ií]o a domicilio|d[ií]a de (retiro|entrega)|total\b|localidad:|zona:)/i;
+  function filasPedidos(list) {
+    const filas = [];
+    list.forEach((p) => {
+      const ret = esRetiro(p), f = fechaEfectiva(p) || '', cobro = (p.cobro && p.cobro.medio) || '';
+      const forma = String((cobro !== 'no' && cobro) || p.formaPago || (p.pago && p.pago.medio) || '');
+      const medio = /efectivo/i.test(forma) ? 'Efectivo' : /transfer/i.test(forma) ? 'Transferencia' : /qr|mercado/i.test(forma) ? 'QR' : '';
+      const notas = GDO.UI.specSegura(p).split(' · ').map((x) => x.trim()).filter((x) => x && !RE_NOTA_REPETIDA.test(x)).join(' · ');
+      const total = Math.round(Number(p.totalTicket) || Number(p.totalEstimado) || 0);   // el del ticket de balanza, si ya está
+      const cab = [p.id, p.cliente || 'Sin nombre', p.telefono || '', ret ? 'Retiro en sucursal' : 'Envío a domicilio', f.split('-').reverse().join('/'), p.ventana || '',
+        ret ? '' : (p.direccion || ''), ret ? '' : (p.localidad || ''), ret ? (p.ventana ? 'Retira: ' + p.ventana : '') : [GDO.timbreTxt(p), p.entrecalles ? 'Entre ' + p.entrecalles : ''].filter(Boolean).join(' · ')];
+      const cola = [total || '', p.pagado === true || (cobro && cobro !== 'no') ? 'Sí' : 'No', medio, notas];
+      const prods = [];
+      (p.items || []).forEach((it) => {
+        const nom = nomProd(it);
+        if (!nom) return;
+        const acl = [String(it.preparacion || '').trim(), String(it.nota || '').trim()];
+        partesLista(it, p).forEach((x) => {
+          if (!(x.total > 0)) return;
+          const pres = x.cant != null && x.frac && x.totUni === 'kg' ? nUm(x.cant) + ' × ' + x.frac : '';
+          prods.push([nom, [pres].concat(acl).filter(Boolean).join(' · '), r2(x.total), x.totUni || 'unidad']);
+        });
+      });
+      (prods.length ? prods : [['', '', '', '']]).forEach((x, i) => filas.push(cab.concat(x, i ? ['', '', '', ''] : cola)));
+    });
+    return filas;
+  }
+  function bajarExcelPedidos(list) {
+    if (!list.length) { toast('No hay pedidos ese día', 'err'); return; }
+    toast('Armando el Excel…', '');
+    cargarLib(LIB_XLSX, 'XLSX').then((X) => {
+      const ws = X.utils.aoa_to_sheet([COLS_PEDIDOS.map((c) => c[0])].concat(filasPedidos(list)));
+      ws['!cols'] = COLS_PEDIDOS.map((c) => ({ wch: c[1] }));
+      ws['!autofilter'] = { ref: ws['!ref'] };
+      COLS_PEDIDOS.forEach((_, i) => { ws[X.utils.encode_cell({ r: 0, c: i })].s = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '111111' } } }; });
+      const wb = X.utils.book_new();
+      X.utils.book_append_sheet(wb, ws, 'Pedidos');
+      X.writeFile(wb, nombreArchivo('pedidos', 'xlsx'));
+      toast('Excel de pedidos descargado ✓', 'ok');
     }).catch(() => toast('No se pudo armar el Excel (¿sin internet?)', 'err'));
   }
 
@@ -914,5 +967,5 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   }
   GDO._pdfPorHojas = pdfPorHojas;   // para poder probarlo aparte
   // Lo que usan las pruebas automáticas (test/comanda.test.js). No lo usa ninguna pantalla.
-  GDO._comanda = { consolidar, partesDe, partesLista, nomProd, categoriaDe, locOrden };
+  GDO._comanda = { consolidar, partesDe, partesLista, nomProd, categoriaDe, locOrden, filasPedidos, COLS_PEDIDOS };
 })();

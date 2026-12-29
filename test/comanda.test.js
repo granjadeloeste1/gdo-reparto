@@ -205,3 +205,20 @@ test('ponerse al día: suma lo que falta, saca lo borrado, no toca lo viejo', ()
   const out = plano(j(loc, [p('a', '2026-12-26'), p('c', '2026-12-26')], '2026-12-24'));
   assert.deepStrictEqual(out.map((x) => x.id + ' ' + x.fechaEntrega), ['viejo 2026-12-20', 'a 2026-12-26', 'c 2026-12-26']);
 });
+
+test('Excel de pedidos uno por uno: un renglón por producto y el total una sola vez', () => {
+  const base = { lista: 'mayorista', fechaEntrega: '2026-12-30', modalidad: 'envio', historia: [] };
+  const col = (f, t) => f[C.COLS_PEDIDOS.findIndex((c) => c[0] === t)];
+  const f = plano(C.filasPedidos([
+    Object.assign({}, base, { id: 'p1', cliente: 'Cliente uno', telefono: '1155550101', direccion: 'Calle de prueba 100', localidad: 'Hurlingham', timbre: '2A', formaPago: 'Efectivo al momento de la entrega',
+      totalEstimado: 50000, totalTicket: 52300, especificaciones: 'MAYORISTA · Día de entrega: miércoles · Portón verde', items: [r(/^SUPREMAS$/, 10, { preparacion: 'Fileteada' }), r(/POLLO FRESCO DON EDGARDO/, 2), r(/^BONDIOLA IMPORTADA · PIEZA/, 3)] }),
+    Object.assign({}, base, { id: 'p2', cliente: 'Cliente dos', modalidad: 'retiro', ventana: '11:30', direccion: 'no va', pagado: true, totalEstimado: 9000, items: [] }),
+  ]));
+  assert.strictEqual(f.length, 4);
+  assert.ok(f.every((x) => x.length === C.COLS_PEDIDOS.length));
+  assert.deepStrictEqual(f.map((x) => col(x, 'Número de pedido')), ['p1', 'p1', 'p1', 'p2']);
+  assert.deepStrictEqual(f.map((x) => col(x, 'Total')), [52300, '', '', 9000], 'manda el ticket de balanza');
+  assert.deepStrictEqual(f.map((x) => [col(x, 'Cantidad'), col(x, 'Unidad'), col(x, 'Presentación')]), [[10, 'kg', 'Fileteada'], [2, 'cajón', ''], [9, 'kg', '3 × pieza de 3 kg'], ['', '', '']]);
+  assert.deepStrictEqual(['Fecha de entrega', 'Indicaciones', 'Pagado', 'Medio de pago', 'Notas'].map((t) => col(f[0], t)), ['30/12/2026', 'Timbre/Dto 2A', 'No', 'Efectivo', 'Portón verde']);
+  assert.deepStrictEqual(['Forma de entrega', 'Dirección', 'Indicaciones', 'Pagado'].map((t) => col(f[3], t)), ['Retiro en sucursal', '', 'Retira: 11:30', 'Sí']);
+});

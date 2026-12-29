@@ -7,7 +7,7 @@
      se guardan una vez y se usan siempre de ahí. Antes no se guardaban: sin señal, Rutas abría sin la base.
    · Los DATOS (pedidos, rutas) no pasan por acá: los guarda y los manda Firestore.
    Subí CACHE de versión en cada publicación. */
-const CACHE = 'gdo-reparto-v246';
+const CACHE = 'gdo-reparto-v247';
 const AFUERA = 'gdo-afuera-1';
 const CORE = [
   './',
