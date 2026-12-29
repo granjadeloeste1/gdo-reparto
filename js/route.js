@@ -286,7 +286,7 @@ window.GDO = window.GDO || {};
     _layers.push(mo); all.push([origen.lat, origen.lng]);
     ordenParadas.forEach((p, i) => {
       if (p.lat == null || p.lng == null) return; // sin ubicar: no se puede dibujar
-      const m = L.marker([p.lat, p.lng], { icon: pinIcon(String(i + 1), NEG) }).addTo(_map)
+      const m = L.marker([p.lat, p.lng], { icon: pinIcon(String(i + 1), (opts.colores && opts.colores[i]) || NEG) }).addTo(_map)
         .bindPopup(`<b>${i + 1}. ${GDO.UI.esc(p.cliente)}</b><br>${GDO.UI.esc(p.direccion)}${GDO.timbreTxt && GDO.timbreTxt(p) ? '<br>🔔 ' + GDO.UI.esc(GDO.timbreTxt(p)) : ''}`);
       _layers.push(m); all.push([p.lat, p.lng]);
     });
@@ -300,9 +300,23 @@ window.GDO = window.GDO || {};
     const trazo = (opts.geometry && opts.geometry.length) ? opts.geometry : all;
     const line = L.polyline(trazo, { color: NAR, weight: 5, opacity: .85, lineJoin: 'round', lineCap: 'round' }).addTo(_map);
     _layers.push(line);
-    try { _map.fitBounds(L.latLngBounds(trazo).pad(0.18)); } catch (e) {}
+    _chofer = null; moverChofer(opts.chofer);
+    // mantener: se actualizó lo dibujado; no se le mueve el mapa a quien lo está mirando.
+    if (!opts.mantener) try { _map.fitBounds(L.latLngBounds(opts.chofer ? trazo.concat([[opts.chofer.lat, opts.chofer.lng]]) : trazo).pad(0.18)); } catch (e) {}
     setTimeout(() => { try { _map.invalidateSize(); } catch (e) {} }, 120);
     return true;
+  }
+
+  // El camioncito del chofer en el mapa (Seguimiento): se corre solo, sin redibujar lo demás. pos = {lat,lng,txt} o null.
+  let _chofer = null;
+  function moverChofer(pos) {
+    if (!_map || !window.L) return;
+    if (!pos) { if (_chofer) { try { _map.removeLayer(_chofer); } catch (e) {} } _chofer = null; return; }
+    if (!_chofer) {
+      _chofer = L.marker([pos.lat, pos.lng], { zIndexOffset: 1000, icon: L.divIcon({ className: '', iconSize: [38, 38], iconAnchor: [19, 19], html: '<div class="seg-camion">🚚</div>' }) }).addTo(_map).bindPopup('');
+      _layers.push(_chofer);
+    }
+    _chofer.setLatLng([pos.lat, pos.lng]); _chofer.setPopupContent(pos.txt || '');
   }
 
   // Punto para Google Maps: prioriza las COORDENADAS sobre el texto. Maps
@@ -343,5 +357,5 @@ window.GDO = window.GDO || {};
     return dest ? `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving` : '#';
   }
 
-  GDO.Route = { medir, llegadas, alDia, horaMarcada, haversine, optimizar, calcular, fetchRoad, render, navLink, navStop, locParam, VEL_KMH, SALIDA_DEFAULT };
+  GDO.Route = { medir, faltan, moverChofer, llegadas, alDia, horaMarcada, haversine, optimizar, calcular, fetchRoad, render, navLink, navStop, locParam, VEL_KMH, SALIDA_DEFAULT };
 })();

@@ -863,3 +863,22 @@ textarea{resize:vertical;min-height:74px}
 
 .cobro-op{display:flex;gap:8px;flex-wrap:wrap}
 .cobro-op .btn{flex:1 1 auto}
+
+/* ---------- Seguimiento de choferes ---------- */
+.seg-rutas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:14px}
+.seg-card{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;text-align:left;font:inherit;color:inherit;background:#fff;border:2px solid var(--gris-bd);border-radius:var(--radio);padding:14px;cursor:pointer;min-width:0}
+.seg-card.on{border-color:var(--naranja)}
+.seg-ch{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg-num{font-size:14px}.seg-num b{font-size:18px}
+.seg-bar{grid-column:1/-1;height:8px;border-radius:99px;background:#ececee;overflow:hidden}
+.seg-bar i{display:block;height:100%;background:#1d7a44;border-radius:99px}
+.seg-est{grid-column:1/-1;font-size:14px}
+.seg-info{margin-bottom:14px;font-size:14px;line-height:1.5}
+.seg-stop{cursor:pointer}.seg-stop:hover{background:#fffaf4}
+.stop .seq.ok{background:#1d7a44}.stop .seq.no{background:#b32020}
+.seg-h{font-size:18px}
+.seg-camion{width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid var(--naranja);box-shadow:0 2px 8px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:18px}
+#app-content .route-layout:has(.seg-mapa){grid-template-columns:1fr 1.2fr}
+.seg-mapa{position:sticky;top:76px}
+@media (max-width:860px){#app-content .route-layout:has(.seg-mapa){grid-template-columns:1fr}.seg-mapa{position:static}.seg-mapa .mapbox{height:320px}}
+.seg-pago{margin-top:6px;white-space:normal;border-radius:10px}

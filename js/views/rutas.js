@@ -8,6 +8,11 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   const sinAc = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const dirLoc = (p) => { const d = String(p.direccion || ''), l = String(p.localidad || '').trim(); return esc(d) + (l && !sinAc(d).includes(sinAc(l)) ? ' <b>· ' + esc(l) + '</b>' : '') + (GDO.timbreTxt(p) ? '<div class="small">🔔 ' + esc(GDO.timbreTxt(p)) + '</div>' : ''); };
 
+  // Qué tan fresca es la hora de llegada (v = Route.llegadas). La usan el armador y Seguimiento.
+  const gpsTxt = (v) => (!v ? '' : v.gps && Date.now() - v.gps < 15 * 60000 ? '📍 Horarios según dónde está el chofer (ubicación de ' + hace(v.gps) + ')'
+    : '⚠️ El celular del chofer no manda la ubicación' + (v.gps ? ' (la última es de ' + hace(v.gps) + ')' : '') + ': los horarios son aproximados.');
+  GDO.Views.gpsTxt = gpsTxt; GDO.Views.dirLoc = dirLoc;
+
   const ESTADO_RUTA = {
     borrador: '<span class="chip chip-pend">Borrador</span>',
     asignada: '<span class="chip chip-asig">Asignada</span>',
@@ -28,6 +33,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           <option value="">Todas</option>
         </select>
         <div class="spacer"></div>
+        <button class="btn btn-ghost" id="r-seg">📍 Seguir choferes</button>
         <button class="btn btn-primary" id="r-new">+ Armar nueva ruta</button>
       </div>
       <div class="note">Por defecto se muestran las rutas <b>activas</b>. Las <b>finalizadas</b> quedan guardadas y las ves eligiendo “Finalizadas” o “Todas”.</div>
@@ -83,6 +89,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     };
     c.querySelector('#r-filtro').onchange = draw;
     c.querySelector('#r-new').onclick = () => go('#/rutas/nueva');
+    c.querySelector('#r-seg').onclick = () => go('#/seguimiento');
     draw();
   };
 
@@ -410,8 +417,6 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     // Con la ruta en la calle, los horarios son los del chofer (parten de dónde está), no los del plan.
     const vivo = () => (enMarcha && ruta.id ? Route.llegadas(Store.ruta(ruta.id)) : null);
     const horaMarcada = (p) => { const t = Route.horaMarcada(p); if (!t) return ''; const d = new Date(t); return fmtHora(d.getHours() * 60 + d.getMinutes()); };
-    const gpsTxt = (v) => (!v ? '' : v.gps && Date.now() - v.gps < 15 * 60000 ? '📍 Horarios según dónde está el chofer (ubicación de ' + hace(v.gps) + ')'
-      : '⚠️ El celular del chofer no manda la ubicación' + (v.gps ? ' (la última es de ' + hace(v.gps) + ')' : '') + ': los horarios son aproximados.');
     const llegadaDe = (p, i, v) => {
       const st = (ruta.progreso || {})[p.id];
       if (st === 'entregado' || st === 'no_entregado') return horaMarcada(p);
