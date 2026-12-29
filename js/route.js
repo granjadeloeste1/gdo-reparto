@@ -120,6 +120,86 @@ window.GDO = window.GDO || {};
     };
   }
 
+  /* ---------- HORA DE LLEGADA EN VIVO (29-dic-2026) ----------
+     La cuenta se hace UNA sola vez, en el celular del chofer (medir), y viaja con su posición en
+     ruta.choferPos.eta. La oficina, el seguimiento del cliente y el bot MUESTRAN esa misma hora
+     (llegadas): nadie más la calcula por su cuenta. */
+  const CERCA_KM = 0.1;             // a menos de 100 m ya está en la puerta
+  const GPS_VALE_MS = 15 * 60000;   // con Maps abierto el celular deja de mandar: se usa lo último un rato
+  const resuelta = (st) => st === 'entregado' || st === 'no_entregado';
+  // Lo que falta, en el orden en que lo va a hacer: las salteadas quedan para el final.
+  function faltan(ruta) {
+    const ids = (ruta.orden && ruta.orden.length ? ruta.orden : ruta.pedidoIds) || [], pr = ruta.progreso || {};
+    return ids.filter((id) => !pr[id]).concat(ids.filter((id) => pr[id] && !resuelta(pr[id])));
+  }
+  // Minutos entre dos puntos: por calle si ya se conoce ese tramo; si no, estimado.
+  const _tramos = {};
+  const _kt = (a, b) => [a.lat, a.lng, b.lat, b.lng].map((n) => Number(n).toFixed(5)).join(',');
+  function viajeMin(a, b) {
+    if (!tieneGeo(a) || !tieneGeo(b)) return 0;
+    const t = _tramos[_kt(a, b)];
+    return t != null ? t : (haversine(a, b) / VEL_KMH) * 60;
+  }
+  /* pedidoDe(id) da el pedido. pos = {lat,lng,ts} del GPS (si no viene, sirve la última).
+     google = {id, llega, ts}: la llegada a la próxima parada según Google, con tránsito.
+     Devuelve lo que se guarda en ruta.choferPos: posición + hora de llegada (en ms) de cada parada que falta. */
+  function medir(ruta, pedidoDe, { pos, google, ahora = Date.now() } = {}) {
+    const ant = ruta.choferPos || {}, ids = faltan(ruta), prox = ids[0] || null;
+    const ult = pos || (ant.lat != null ? { lat: ant.lat, lng: ant.lng, ts: ant.ts || 0 } : null);
+    // La última parada que marcó (tiene ubicación y hora): vale si es más nueva que el GPS.
+    let marca = null;
+    ((ruta.orden && ruta.orden.length ? ruta.orden : ruta.pedidoIds) || []).forEach((id) => {
+      if (!resuelta((ruta.progreso || {})[id])) return;
+      const p = pedidoDe(id), ts = horaMarcada(p) || 0;
+      if (tieneGeo(p) && (!marca || ts >= marca.ts)) marca = { lat: p.lat, lng: p.lng, ts };
+    });
+    const gps = ult && ahora - ult.ts < GPS_VALE_MS && !(marca && marca.ts > ult.ts + 30000) ? ult : null;
+    let prev = gps || marca || ruta.origen || null, llego = null;
+    const MIN = 60000, eta = {};
+    let t = gps ? gps.ts : (marca && marca.ts) || ahora;
+    ids.forEach((id, i) => {
+      const p = pedidoDe(id);
+      const dem = (ruta.demoraPorId && ruta.demoraPorId[id] != null ? ruta.demoraPorId[id] : ruta.demoraDefaultMin || 0) * MIN;
+      if (i === 0 && gps && tieneGeo(p) && haversine(gps, p) < CERCA_KM) {
+        // En la puerta: la que sigue se cuenta desde que llegó; si se demora más de lo previsto, desde ahora.
+        llego = ant.prox === id && ant.llego ? ant.llego : ahora;
+        eta[id] = ahora; t = Math.max(llego + dem, ahora);
+      } else {
+        t += viajeMin(prev, p) * MIN;
+        if (i === 0) {
+          if (gps && google && google.id === id && ahora - google.ts < 4 * MIN) t = google.llega;
+          t = Math.max(t, ahora);
+        }
+        eta[id] = Math.round(t); t += dem;
+      }
+      if (tieneGeo(p)) prev = p;
+    });
+    const fin = tieneGeo(ruta.destino) ? ruta.destino : ruta.origen;
+    return { lat: ult ? ult.lat : null, lng: ult ? ult.lng : null, ts: ult ? ult.ts : 0,
+      prox, llego, eta, regreso: Math.round(Math.max(t + viajeMin(prev, fin) * MIN, ahora)), medido: ahora };
+  }
+  // Cuándo marcó el chofer la parada (la última marca).
+  function horaMarcada(p) {
+    const h = ((p && p.historia) || []).filter((x) => x && resuelta(x.est) && x.ts).pop();
+    return h ? h.ts : null;
+  }
+  const _minDia = (ms) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
+  /* La hora para mostrar, en minutos del día: { eta: {id: min}, regreso, gps }. Si la primera ya
+     pasó y no hay novedad, se corren todas parejo. null = el chofer todavía no salió o no hay cuenta. */
+  function llegadas(ruta, ahora = Date.now()) {
+    const cp = ruta && ruta.choferPos;
+    if (!cp || !cp.eta || !['aceptada', 'en_curso'].includes(ruta.estado) || ahora - (cp.medido || 0) > 3 * 3600000) return null;
+    const ids = faltan(ruta).filter((id) => cp.eta[id]);
+    const corre = Math.max(0, ahora - (ids.length ? Math.min(...ids.map((id) => cp.eta[id])) : cp.regreso));
+    const eta = {}; ids.forEach((id) => { eta[id] = _minDia(cp.eta[id] + corre); });
+    return { eta, regreso: _minDia(cp.regreso + corre), gps: cp.lat != null && cp.ts ? cp.ts : null };
+  }
+  // ¿La cuenta guardada es de lo que falta AHORA y en este orden? (la oficina pudo sumar o mover paradas)
+  function alDia(ruta) {
+    const e = (ruta.choferPos || {}).eta, ids = faltan(ruta);
+    return !!e && ids.every((id, i) => e[id] && (!i || e[id] >= e[ids[i - 1]]));
+  }
+
   /* ---------- Ruteo real por calles (OSRM, gratis y sin API key) ----------
      Servidor público de demostración de OSRM. Devuelve la geometría del
      recorrido siguiendo las calles + distancia y duración reales por tramo.
@@ -166,6 +246,7 @@ window.GDO = window.GDO || {};
       if (!j || !j.routes || !j.routes.length) return null;
       const rt = j.routes[0];
       const raw = (rt.legs || []).map((l) => ({ km: l.distance / 1000, min: l.duration / 60 }));
+      pts.slice(1).forEach((b, i) => { if (raw[i]) _tramos[_kt({ lng: pts[i][0], lat: pts[i][1] }, { lng: b[0], lat: b[1] })] = raw[i].min; });
       const geometry = (rt.geometry.coordinates || []).map((c) => [c[1], c[0]]);
       _roadCache[key] = { geometry, raw, totalKm: rt.distance / 1000, totalMin: rt.duration / 60 };
       return { geometry, legs: build(raw), totalKm: rt.distance / 1000, totalMin: rt.duration / 60 };
@@ -262,5 +343,5 @@ window.GDO = window.GDO || {};
     return dest ? `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving` : '#';
   }
 
-  GDO.Route = { haversine, optimizar, calcular, fetchRoad, render, navLink, navStop, locParam, VEL_KMH, SALIDA_DEFAULT };
+  GDO.Route = { medir, llegadas, alDia, horaMarcada, haversine, optimizar, calcular, fetchRoad, render, navLink, navStop, locParam, VEL_KMH, SALIDA_DEFAULT };
 })();

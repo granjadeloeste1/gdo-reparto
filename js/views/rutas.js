@@ -2,7 +2,7 @@
 window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
 (function () {
   const { Store, Route } = GDO;
-  const { esc, h, toast, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, proximoDiaFecha, diaSemanaDe, vendedorDe } = GDO.UI;
+  const { esc, h, toast, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe, vendedorDe } = GDO.UI;
   const go = (hash) => { location.hash = hash; };
   // Dirección + localidad del pedido (si la dirección no la trae ya escrita).
   const sinAc = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -407,15 +407,26 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       });
     };
 
+    // Con la ruta en la calle, los horarios son los del chofer (parten de dónde está), no los del plan.
+    const vivo = () => (enMarcha && ruta.id ? Route.llegadas(Store.ruta(ruta.id)) : null);
+    const horaMarcada = (p) => { const t = Route.horaMarcada(p); if (!t) return ''; const d = new Date(t); return fmtHora(d.getHours() * 60 + d.getMinutes()); };
+    const gpsTxt = (v) => (!v ? '' : v.gps && Date.now() - v.gps < 15 * 60000 ? '📍 Horarios según dónde está el chofer (ubicación de ' + hace(v.gps) + ')'
+      : '⚠️ El celular del chofer no manda la ubicación' + (v.gps ? ' (la última es de ' + hace(v.gps) + ')' : '') + ': los horarios son aproximados.');
+    const llegadaDe = (p, i, v) => {
+      const st = (ruta.progreso || {})[p.id];
+      if (st === 'entregado' || st === 'no_entregado') return horaMarcada(p);
+      return v ? (v.eta[p.id] != null ? fmtHora(v.eta[p.id]) : '—') : fmtHora(calc.llegada[i]);
+    };
     const drawSumario = (orden) => {
+      const v = vivo(), regreso = v ? v.regreso : calc.regresoMin;
       $('#r-sumario').innerHTML = `<div class="route-summary">
         <div class="it"><span class="v">${orden.length}</span><span class="l">Paradas</span></div>
         <div class="it"><span class="v">${calc.totalKm} km</span><span class="l">Distancia</span></div>
         <div class="it"><span class="v">${fmtDur(calc.totalMin)}</span><span class="l">Duración total</span></div>
-        <div class="it"><span class="v">${fmtHora(calc.regresoMin)}</span><span class="l">Regreso estimado</span></div>
-      </div>`;
+        <div class="it"><span class="v" data-regreso>${fmtHora(regreso)}</span><span class="l">Regreso estimado</span></div>
+      </div><div class="small" data-gps style="margin:6px 0">${gpsTxt(v)}</div>`;
       $('#r-stops').innerHTML = `
-        <div class="stop depot"><div class="seq">A</div><div class="body"><div class="cli">${esc(ruta.origen.nombre)}</div><div class="dir">Salida ${fmtHora(calc.salidaMin)}</div></div></div>
+        <div class="stop depot"><div class="seq">A</div><div class="body"><div class="cli">${esc(ruta.origen.nombre)}</div><div class="dir">${v ? 'Punto de salida' : 'Salida ' + fmtHora(calc.salidaMin)}</div></div></div>
         ${orden.map((p, i) => {
           const st = ruta.progreso && ruta.progreso[p.id];
           const stChip = st === 'entregado' ? ' <span class="chip chip-entreg">✓ Entregado</span>'
@@ -431,9 +442,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
                 <input type="number" min="0" data-dem="${esc(p.id)}" value="${ruta.demoraPorId[p.id]!=null?ruta.demoraPorId[p.id]:ruta.demoraDefaultMin}" style="width:70px;padding:5px 8px"/>
                 <span class="small muted">min</span>
               </div></div>
-            <div class="eta">${fmtHora(calc.llegada[i])}</div></div>`;
+            <div class="eta" data-lleg="${esc(p.id)}">${llegadaDe(p, i, v)}</div></div>`;
         }).join('')}
-        <div class="stop depot"><div class="seq">B</div><div class="body"><div class="cli">${esc(ruta.destino.nombre)}</div><div class="dir">Regreso ${fmtHora(calc.regresoMin)}</div></div></div>`;
+        <div class="stop depot"><div class="seq">B</div><div class="body"><div class="cli">${esc(ruta.destino.nombre)}</div><div class="dir">Regreso <span data-regreso>${fmtHora(regreso)}</span></div></div></div>`;
       $('#r-stops').querySelectorAll('[data-dem]').forEach((el) => el.onchange = () => {
         ruta.demoraPorId[el.dataset.dem] = Math.max(0, +el.value || 0); recompute();
       });
@@ -441,6 +452,15 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
 
     drawPeds();
     recompute();
+
+    // La posición del chofer no redibuja la pantalla: solo se actualizan las horas, sin tocar lo que se está armando.
+    const relojLlegadas = setInterval(() => {
+      if (!pedsBox.isConnected) { clearInterval(relojLlegadas); return; }
+      const v = vivo(); if (!v) return;
+      c.querySelectorAll('[data-lleg]').forEach((el) => { const m = v.eta[el.dataset.lleg]; if (m != null) el.textContent = fmtHora(m); });
+      c.querySelectorAll('[data-regreso]').forEach((el) => { el.textContent = fmtHora(v.regreso); });
+      c.querySelectorAll('[data-gps]').forEach((el) => { el.textContent = gpsTxt(v); });
+    }, 15000);
 
     /* Trae lo que cambió en la nube SIN perder lo elegido. Antes, con cada pedido nuevo (o cada
        marca del chofer) la pantalla se rearmaba de cero y se borraban los tildados y el chofer. */

@@ -52,6 +52,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
      (no en el closure de la vista) para que los re-render NO creen watchers
      duplicados: hay un único watch activo a la vez. */
   let _gpsWatchId = null, _gpsLast = 0, _gpsRutaId = null;
+  let _google = null;   // { id, llega, ts }: llegada a la próxima parada según Google
+  // Rehace la cuenta de llegada desde donde está el chofer (ver Route.medir).
+  const medir = (r, pos) => Route.medir(r, (id) => Store.pedido(id), { pos, google: _google });
   // Cada vez que se abre (o se redibuja por un cambio de la nube) la vista de la
   // ruta, se crea una vista NUEVA. Las viejas tienen que callarse: antes cada una
   // dejaba su reloj de 20 s vivo y, tras un rato de reparto, decenas de relojes
@@ -70,7 +73,10 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       const now = Date.now();
       if (now - _gpsLast < 15000) return; // máx 1 escritura cada 15s
       _gpsLast = now;
-      try { Store.setChoferPos(rutaId, { lat: pos.coords.latitude, lng: pos.coords.longitude, ts: now }); } catch (e) {}
+      try {
+        const r = Store.ruta(rutaId), p = { lat: pos.coords.latitude, lng: pos.coords.longitude, ts: now };
+        if (r) Store.setChoferPos(rutaId, medir(r, p));
+      } catch (e) {}
     }, function () {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
   }
 
@@ -149,45 +155,12 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       return Route.calcular(ruta.origen, ord, ruta.destino, ruta.demoraDefaultMin, ruta.demoraPorId, sal, _road);
     };
 
-    // ETA EN VIVO de una parada: hora actual + lo que falta desde DONDE está el
-    // chofer AHORA (su GPS en vivo si es reciente, si no la última parada ya
-    // resuelta), salteando las entregadas. Mismo criterio EXACTO que la página de
-    // seguimiento del cliente, para que chofer y cliente vean el MISMO horario.
-    // Nunca usa la hora de confirmación de la ruta.
-    const VEL_KMH_VIVO = 24;
-    const _hav = (a, b) => {
-      const R = 6371, toR = (d) => d * Math.PI / 180;
-      const dLat = toR(b.lat - a.lat), dLng = toR(b.lng - a.lng);
-      const x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toR(a.lat)) * Math.cos(toR(b.lat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-    };
-    const etaVivoMin = (targetId) => {
-      const ids = (ruta.orden && ruta.orden.length ? ruta.orden : ruta.pedidoIds) || [];
-      const idx = ids.indexOf(targetId);
-      if (idx < 0) return null;
-      const prog = ruta.progreso || {};
-      const coord = (id) => { const p = Store.pedido(id); return (p && p.lat != null) ? { lat: p.lat, lng: p.lng } : null; };
-      const now = new Date(); let t = now.getHours() * 60 + now.getMinutes();
-      const chofer = (ruta.choferPos && ruta.choferPos.lat != null && (Date.now() - (ruta.choferPos.ts || 0) < 300000)) ? ruta.choferPos : null;
-      let prev = chofer || ruta.origen;
-      if (!chofer) { for (let j = 0; j < idx; j++) { const st = prog[ids[j]]; if (st === 'entregado' || st === 'no_entregado') { const pj = coord(ids[j]); if (pj) prev = pj; } } }
-      for (let i = 0; i <= idx; i++) {
-        const st = prog[ids[i]];
-        if (st === 'entregado' || st === 'no_entregado') continue;
-        const p = coord(ids[i]);
-        if (p && prev && prev.lat != null) t += (_hav(prev, p) / VEL_KMH_VIVO) * 60;
-        if (i < idx) { const dem = (ruta.demoraPorId && ruta.demoraPorId[ids[i]] != null) ? ruta.demoraPorId[ids[i]] : (ruta.demoraDefaultMin || 0); t += dem; }
-        if (p) prev = p;
-      }
-      return t;
-    };
-
     // ETA "como Google Maps": tiempo de manejo REAL (calles + tráfico) desde la
     // posición en vivo del chofer hasta el PRÓXIMO cliente, vía Directions API.
     // Se consulta SOLO para la parada actual y con tope de 1 consulta cada 120s
     // (barato: es interno y lo dispara el chofer, ~1 por entrega). Si Google no
-    // está disponible, cae al estimado por calles aproximado (etaVivoMin).
-    const _gEta = {}; // pedidoId -> { min, ts }
+    // está disponible, queda el tiempo por calle o el estimado (Route.medir).
+    let _gPedido = { id: null, ts: 0 };
     const _choferVivo = () => (ruta.choferPos && ruta.choferPos.lat != null && (Date.now() - (ruta.choferPos.ts || 0) < 300000)) ? ruta.choferPos : null;
     function pedirEtaGoogle(stop) {
       try {
@@ -195,9 +168,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         if (!(GDO.Google && GDO.Google.disponible)) return;
         if (!(window.google && google.maps && google.maps.DirectionsService)) return;
         const chofer = _choferVivo(); if (!chofer) return;
-        const cached = _gEta[stop.id];
-        if (cached && Date.now() - cached.ts < 120000) return; // todavía fresco / consulta en curso
-        _gEta[stop.id] = Object.assign({}, cached, { ts: Date.now() }); // marca para no repetir mientras resuelve
+        if (_gPedido.id === stop.id && Date.now() - _gPedido.ts < 120000) return; // todavía fresco / consulta en curso
+        if (_google && _google.id === stop.id && Date.now() - _google.ts < 120000) return;
+        _gPedido = { id: stop.id, ts: Date.now() };
         const svc = new google.maps.DirectionsService();
         svc.route({
           origin: { lat: chofer.lat, lng: chofer.lng },
@@ -208,19 +181,17 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           if (status !== 'OK' || !res || !res.routes || !res.routes[0] || !res.routes[0].legs[0]) return;
           const leg = res.routes[0].legs[0];
           const durSec = (leg.duration_in_traffic || leg.duration).value;
-          const now = new Date();
-          _gEta[stop.id] = { min: now.getHours() * 60 + now.getMinutes() + Math.round(durSec / 60), ts: Date.now() };
-          if (mount.isConnected) render();
+          _google = { id: stop.id, llega: Date.now() + durSec * 1000, ts: Date.now() };
+          if (miVista !== _vistaActual || !mount.isConnected || !enReparto()) return;
+          publicarCuenta(); render();
         });
       } catch (e) {}
     }
-    // ETA a mostrar/enviar: el de Google si lo tenemos reciente (< 3 min), si no
-    // el estimado en vivo. Anclado SIEMPRE a la hora actual.
-    const etaMostrar = (p) => {
-      const g = _gEta[p.id];
-      if (g && g.min != null && Date.now() - g.ts < 180000) return g.min;
-      return etaVivoMin(p.id);
-    };
+    // La hora a mostrar y a mandarle al cliente: la misma que ven la oficina, el seguimiento y el bot.
+    const etaMostrar = (p, plan) => { const l = Route.llegadas(ruta); return l && l.eta[p.id] != null ? l.eta[p.id] : plan; };
+
+    const enReparto = () => ['aceptada', 'en_curso'].includes(ruta.estado);
+    const publicarCuenta = () => { ruta.choferPos = medir(ruta); Store.setChoferPos(ruta.id, ruta.choferPos); };
 
     function avisar(p, accion, detalle) {
       const autor = Store.user(p.creadoPor);
@@ -238,6 +209,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       if (est === 'salteado') p.salteado = true;
       p.historia = p.historia || [];
       p.historia.push({ ts: Date.now(), est, detalle: detalle || '', por: me.id });
+      ruta.choferPos = medir(ruta);   // al marcar una parada, se cuenta de una hacia la que sigue
       Store.upsertRuta(ruta); Store.upsertPedido(p); Store.save();
       avisar(p, accionLabel, detalle);
       render();
@@ -275,6 +247,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       if (location.hash !== '#/ruta/' + rutaId) return;
       const ord = orden();
       const calc = recalc();
+      if (enReparto() && !Route.alDia(ruta)) publicarCuenta();   // recién salió, o la oficina sumó o movió paradas
+      const lleg = Route.llegadas(ruta);
+      const regreso = lleg ? lleg.regreso : calc.regresoMin;
       const hechos = ord.filter((p) => ruta.progreso[p.id] === 'entregado' || ruta.progreso[p.id] === 'no_entregado').length;
       const pendientes = ord.filter((p) => !ruta.progreso[p.id] || ruta.progreso[p.id] === 'salteado');
       // índice de la parada actual (primera no resuelta y no salteada en esta pasada)
@@ -293,7 +268,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
                 <div><b>${ord.length}</b>Paradas</div>
                 <div><b>${calc.totalKm} km</b>Distancia</div>
                 <div><b>${fmtDur(calc.totalMin)}</b>Duración</div>
-                <div><b>${fmtHora(calc.regresoMin)}</b>Regreso</div>
+                <div><b>${fmtHora(regreso)}</b>Regreso</div>
               </div>
             </div>
 
@@ -326,7 +301,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         _roadSig = sig; _road = null;
         Route.fetchRoad(ruta.origen, ord, ruta.destino).then((road) => {
           if (!road || ordSig(orden()) !== sig || !mount.isConnected) return;
-          _road = road; render();
+          _road = road; if (enReparto()) publicarCuenta(); render();
         });
       }
       // ¿ya están resueltas todas las paradas? entonces la próxima "parada" es
@@ -367,7 +342,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             <div><div class="cli">${esc(p.cliente)}</div><div class="dir">${esc(p.direccion)}${p.localidad ? ', ' + esc(p.localidad) : ''}${p.entrecalles ? ' · ' + esc(p.entrecalles) : ''}</div>${GDO.timbreTxt(p) ? '<div class="dir"><b>🔔 ' + esc(GDO.timbreTxt(p)) + '</b></div>' : ''}</div></div>
             ${badge}</div>
           ${GDO.UI.pagoBox(p)}
-          <div class="eta">${done ? '' : '⏱ Llegada estimada ' + fmtHora(etaMostrar(p)) + ' · '}${esc((p.items||[]).map((x)=>x.cantidad+'× '+x.producto).join(', '))}</div>
+          <div class="eta">${done ? '' : '⏱ Llegada estimada ' + fmtHora(etaMostrar(p, calc.llegada[i])) + ' · '}${esc((p.items||[]).map((x)=>x.cantidad+'× '+x.producto).join(', '))}</div>
           ${p.especificaciones ? `<div class="spec">📌 ${esc(GDO.UI.specSegura(p))}</div>` : ''}
           ${p.puntos > 0 ? `<div class="spec">⭐ ${p.puntosAcreditados ? 'Puntos GDO acreditados (' + fmtN(p.puntos) + ')' : fmtN(p.puntos) + ' Puntos GDO al entregar'}</div>` : ''}
           ${aceptada && ruta.estado !== 'finalizada' && !done ? `<div class="acts">
@@ -389,7 +364,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             <div><div class="cli">Volver al punto final</div><div class="dir">${esc((retPoint && retPoint.nombre) || ruta.destino.nombre || 'Depósito')}</div></div></div>
             ${ruta.estado === 'finalizada' ? '<span class="chip chip-entreg">✓ Ruta finalizada</span>' : ''}</div>
           ${allResolved && ruta.estado !== 'finalizada' ? GDO.UI.efectivoBox(ruta) : ''}
-          <div class="eta">⏱ Regreso estimado ${fmtHora(calc.regresoMin)}</div>
+          <div class="eta">⏱ Regreso estimado ${fmtHora(regreso)}</div>
           ${aceptada && ruta.estado !== 'finalizada' ? `<div class="acts">
               <a class="btn btn-dark full" href="${retNav}" target="_blank"${retNav === '#' ? ' style="opacity:.5;pointer-events:none"' : ''}>🧭 Navegar al depósito</a>
               <button class="btn btn-verde full" data-volvi>✓ Llegué al depósito · finalizar ruta</button>
@@ -459,7 +434,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       box.querySelectorAll('[data-undo]').forEach((b) => b.onclick = () => {
         const p = Store.pedido(b.dataset.undo);
         confirmDlg(`Reabrir la entrega de "${p.cliente}" para volver a marcarla. ¿Confirmás?`, () => {
-          delete ruta.progreso[p.id];
+          delete ruta.progreso[p.id]; ruta.choferPos = medir(ruta);
           p.estado = 'en_ruta'; p.salteado = false; p.cobro = null;
           p.historia = p.historia || [];
           p.historia.push({ ts: Date.now(), est: 'reabierto', detalle: 'Corrección del chofer', por: me.id });
@@ -492,6 +467,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         const aplicar = (inicio, enVivo) => {
           const opt = Route.optimizar(inicio, restantes, ruta.destino);
           ruta.orden = hechos.map((p) => p.id).concat(opt.map((p) => p.id));
+          if (enReparto()) ruta.choferPos = medir(ruta);
           _road = null; _roadSig = ''; // forzar recálculo del trazado real por calles
           Store.upsertRuta(ruta); Store.save();
           toast('Recorrido reoptimizado' + (enVivo ? ' desde tu ubicación' : '') + ' ✓', 'ok');

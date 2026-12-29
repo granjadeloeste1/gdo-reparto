@@ -134,6 +134,7 @@ window.GDO = window.GDO || {};
         const p = (db && db.pedidos || []).find((x) => x.id === pid);
         const c = coords[pid] || (p && p.lat != null ? { lat: p.lat, lng: p.lng } : null);
         return { t: fichas[i], est: String(prog[pid] || ''), dem: typeof dem[pid] === 'number' ? dem[pid] : null,
+          eta: r.estado !== 'finalizada' && r.choferPos && r.choferPos.eta && r.choferPos.eta[pid] || null,   // la misma hora que ve el chofer
           lat: c ? redondo(c.lat) : null, lng: c ? redondo(c.lng) : null };
       });
       const o = r.origen && r.origen.lat != null ? { lat: Number(r.origen.lat), lng: Number(r.origen.lng) } : null;
@@ -890,8 +891,8 @@ window.GDO = window.GDO || {};
     // Posición GPS del chofer EN VIVO. Se escribe seguido (cada ~15s) mientras
     // reparte, así que usamos update() de UN solo campo (no reescribimos toda la
     // ruta) para que sea liviano. La página de seguimiento del cliente lee este
-    // campo y muestra al chofer en el mapa + el ETA real. Solo {lat,lng,ts}: sin
-    // datos personales. Las reglas permiten update a personal logueado.
+    // campo y muestra al chofer en el mapa + la hora de llegada. Lleva la posición y las
+    // horas (Route.medir); al público solo salen {lat,lng,ts} y la hora de cada parada. Las reglas permiten update a personal logueado.
     setChoferPos(rutaId, pos) {
       const r = db.rutas.find((x) => x.id === rutaId);
       if (r) { r.choferPos = pos; persist(db); }
