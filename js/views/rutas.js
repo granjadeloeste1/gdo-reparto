@@ -8,7 +8,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   const sinAc = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const dirLoc = (p) => { const d = String(p.direccion || ''), l = String(p.localidad || '').trim(); return esc(d) + (l && !sinAc(d).includes(sinAc(l)) ? ' <b>· ' + esc(l) + '</b>' : '') + (GDO.timbreTxt(p) ? '<div class="small">🔔 ' + esc(GDO.timbreTxt(p)) + '</div>' : ''); };
 
-  // Qué tan fresca es la hora de llegada (v = Route.llegadas). La usan el armador y Seguimiento.
+  // Qué tan fresca es la hora de llegada (v = Route.llegadas). La usan el armador y el estado de la ruta.
   const gpsTxt = (v) => (!v ? '' : v.gps && Date.now() - v.gps < 15 * 60000 ? '📍 Horarios según dónde está el chofer (ubicación de ' + hace(v.gps) + ')'
     : '⚠️ El celular del chofer no manda la ubicación' + (v.gps ? ' (la última es de ' + hace(v.gps) + ')' : '') + ': los horarios son aproximados.');
   GDO.Views.gpsTxt = gpsTxt; GDO.Views.dirLoc = dirLoc;
@@ -26,6 +26,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   GDO.Views.rutas = function (c) {
     c.innerHTML = `
       <div class="section-title"><h2>Rutas de reparto</h2></div>
+      <div id="r-hoy"></div>
       <div class="toolbar">
         <select id="r-filtro">
           <option value="activas">Activas (en curso / para iniciar)</option>
@@ -33,7 +34,6 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           <option value="">Todas</option>
         </select>
         <div class="spacer"></div>
-        <button class="btn btn-ghost" id="r-seg">📍 Seguir choferes</button>
         <button class="btn btn-primary" id="r-new">+ Armar nueva ruta</button>
       </div>
       <div class="note">Por defecto se muestran las rutas <b>activas</b>. Las <b>finalizadas</b> quedan guardadas y las ves eligiendo “Finalizadas” o “Todas”.</div>
@@ -69,7 +69,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
               return (e.total || e.sinTicket.length) ? `<div class="small" style="margin-top:4px"><b>💵 A rendir $${e.total.toLocaleString('es-AR')}</b>${e.sinTicket.length ? ` · ${e.sinTicket.length} sin ticket` : ''}</div>` : '';
             })()}</td>
             <td class="t-actions">
-              <button class="btn btn-ghost btn-sm" data-open="${esc(r.id)}">Abrir</button>
+              <button class="btn btn-ghost btn-sm" data-open="${esc(r.id)}">${r.estado === 'borrador' ? 'Editar' : 'Ver estado'}</button>
               ${['asignada', 'aceptada', 'en_curso'].includes(r.estado) ? `<button class="btn btn-ghost btn-sm" data-fin="${esc(r.id)}" title="Cerrar/finalizar la ruta si el chofer no lo hizo">✓ Cerrar</button>` : ''}
               <button class="btn btn-ghost btn-sm" data-del="${esc(r.id)}">🗑</button>
             </td></tr>`;
@@ -89,7 +89,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     };
     c.querySelector('#r-filtro').onchange = draw;
     c.querySelector('#r-new').onclick = () => go('#/rutas/nueva');
-    c.querySelector('#r-seg').onclick = () => go('#/seguimiento');
+    GDO.Views.rutaEstado.tarjetas(c.querySelector('#r-hoy'));   // cómo viene cada chofer; tocar una la abre
     draw();
   };
 
@@ -217,7 +217,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     const toggleDest = () => { $('#r-dest-wrap').style.display = $('#r-same').checked ? 'none' : ''; };
     toggleDest();
     $('#r-same').onchange = toggleDest;
-    $('#r-volver').onclick = () => go('#/rutas');
+    $('#r-volver').onclick = () => go(yaAsignada ? '#/rutas/' + rutaId : '#/rutas');
 
     // lista de pedidos elegibles con checkbox
     const pedsBox = $('#r-peds');
@@ -497,7 +497,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     ['click', 'input', 'change'].forEach((ev) => c.addEventListener(ev, () => { tocado = true; }, true));
     // La llama app.js cuando llega un cambio. true = ya se actualizó acá, no redibujar la pantalla.
     GDO.Views.rutaEditor.alDia = () => {
-      if (!tocado || !pedsBox.isConnected || location.hash !== '#/rutas/' + rutaId) return false;
+      if (!tocado || !pedsBox.isConnected || !['#/rutas/' + rutaId, '#/rutas/' + rutaId + '/editar'].includes(location.hash)) return false;
       if (!ponerAlDia()) { toast('Esta ruta ya no existe: la borraron desde otro lado.', 'err'); go('#/rutas'); return true; }
       elegibles = buscarElegibles();
       drawPeds();
@@ -576,7 +576,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         Store.pushNotif(ruta.repartidorId, `Se actualizó tu ruta "${ruta.nombre}".`, { tipo: 'ruta', rutaId: saved.id });
       }
       toast(yaAsignada ? 'Ruta actualizada · se avisó al chofer' : 'Ruta asignada al chofer', 'ok');
-      go('#/rutas');
+      go('#/rutas/' + saved.id);
     };
   };
 })();

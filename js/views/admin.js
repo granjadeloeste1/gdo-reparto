@@ -73,7 +73,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       <div class="cards" style="margin-bottom:22px">
         <div class="card kpi naranja"><span class="ic">📦</span><span class="num">${peds.length}</span><span class="lbl">Pedidos totales</span></div>
         <div class="card kpi negro"><span class="ic">🕓</span><span class="num">${cont('pendiente')}</span><span class="lbl">Pendientes de asignar</span></div>
-        <div class="card kpi amarillo" id="d-kpi-rutas" style="cursor:pointer" title="Seguir a los choferes"><span class="ic">🚚</span><span class="num">${rutasAct.length}</span><span class="lbl">Rutas activas</span></div>
+        <div class="card kpi amarillo" id="d-kpi-rutas" style="cursor:pointer" title="Ver cómo vienen las rutas"><span class="ic">🚚</span><span class="num">${rutasAct.length}</span><span class="lbl">Rutas activas</span></div>
         <div class="card kpi negro" id="d-kpi-ret" style="cursor:pointer" title="Ver los retiros en sucursal"><span class="ic">🏪</span><span class="num">${retiros.length}</span><span class="lbl">Retiros en sucursal${retirosHoy ? ' · ' + retirosHoy + ' hoy' : ''}${noRet.length ? ' · <b style="color:#E53935">' + noRet.length + ' sin retirar</b>' : ''}</span></div>
         <div class="card kpi rojo"><span class="ic">⚠️</span><span class="num">${cont('no_entregado')}</span><span class="lbl">No entregados</span></div>
       </div>
@@ -103,7 +103,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
       else { go('#/pedidos'); GDO.App.render(); }
     };
-    c.querySelector('#d-kpi-rutas').onclick = () => go('#/seguimiento');
+    c.querySelector('#d-kpi-rutas').onclick = () => go('#/rutas');
     c.querySelector('#d-new').onclick = () => pedidoModal(null, () => GDO.App.render());
     const crmBox = c.querySelector('#d-crm');
     if (crmBox) crmBox.onclick = () => { go('#/clientes'); GDO.App.render(); };

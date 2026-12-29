@@ -307,7 +307,7 @@ window.GDO = window.GDO || {};
     return true;
   }
 
-  // El camioncito del chofer en el mapa (Seguimiento): se corre solo, sin redibujar lo demás. pos = {lat,lng,txt} o null.
+  // El camioncito del chofer en el mapa (estado de la ruta): se corre solo, sin redibujar lo demás. pos = {lat,lng,txt} o null.
   let _chofer = null;
   function moverChofer(pos) {
     if (!_map || !window.L) return;

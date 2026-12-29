@@ -864,7 +864,7 @@ textarea{resize:vertical;min-height:74px}
 .cobro-op{display:flex;gap:8px;flex-wrap:wrap}
 .cobro-op .btn{flex:1 1 auto}
 
-/* ---------- Seguimiento de choferes ---------- */
+/* ---------- Estado de la ruta ---------- */
 .seg-rutas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:14px}
 .seg-card{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;text-align:left;font:inherit;color:inherit;background:#fff;border:2px solid var(--gris-bd);border-radius:var(--radio);padding:14px;cursor:pointer;min-width:0}
 .seg-card.on{border-color:var(--naranja)}

@@ -7,7 +7,7 @@ window.GDO = window.GDO || {};
   const root = () => document.getElementById('app');
   // Versión visible en el pie (subir junto con el CACHE del sw.js en cada deploy)
   // para verificar de un vistazo que la app esté actualizada.
-  const VERSION = 'v197';
+  const VERSION = 'v198';
   GDO.VERSION = VERSION;
   GDO.footHTML = () => `<div class="gdo-foot" style="text-align:center;font-size:10.5px;color:#9a9a9d;padding:16px 10px 26px;opacity:.85;line-height:1.4">Propiedad de Granja del Oeste<sup style="font-size:8px">®</sup> · ${VERSION}</div>`;
 
@@ -19,7 +19,6 @@ window.GDO = window.GDO || {};
       { hash: '#/pedidos', ic: '📦', t: 'Pedidos' },
       { hash: '#/produccion', ic: '📋', t: 'Producción', st: 'Comanda' },
       { hash: '#/rutas', ic: '🗺️', t: 'Rutas' },
-      { hash: '#/seguimiento', ic: '📍', t: 'Seguimiento' },
       { hash: '#/clientes', ic: '📇', t: 'Clientes' },
       { hash: '#/club', ic: '⭐', t: 'GDO Club', st: 'Club' },
       { hash: '#/metricas', ic: '📈', t: 'Métricas' },
@@ -183,14 +182,16 @@ window.GDO = window.GDO || {};
     render();
   }
 
+  // La nueva y el borrador van directo al armador: todavía no hay nada para mirar.
+  const editaRuta = (parts) => parts[2] === 'nueva' || parts[3] === 'editar' || (Store.ruta(parts[2]) || {}).estado === 'borrador';
   function routeContent(c, hash, rol) {
     const parts = hash.split('/');
     // Rutas: solo el administrador. Un vendedor no puede ver ni tocar una ruta
     // (antes no estaba en su menú, pero escribiendo la dirección entraba igual).
-    if (hash.startsWith('#/rutas')) return rol === 'admin' ? (hash.startsWith('#/rutas/') ? V.rutaEditor(c, parts[2]) : V.rutas(c)) : V.pedidos(c);
+    // Abrir una ruta muestra su ESTADO; se modifica recién con "Editar" (pedido de Matías, 29-dic-2026).
+    if (hash.startsWith('#/rutas')) return rol !== 'admin' ? V.pedidos(c) : !parts[2] ? V.rutas(c) : editaRuta(parts) ? V.rutaEditor(c, parts[2]) : V.rutaEstado(c, parts[2]);
     if (hash.startsWith('#/vendedores/')) return rol === 'admin' ? V.vendedores(c, decodeURIComponent(parts[2] || '')) : V.pedidos(c);
     switch (hash) {
-      case '#/seguimiento': return rol === 'admin' ? V.seguimiento(c) : V.pedidos(c);
       case '#/panel': return rol === 'admin' ? V.dashboard(c) : V.pedidos(c);
       case '#/pedidos': return V.pedidos(c);
       case '#/vendedores': return rol === 'admin' ? V.vendedores(c) : V.pedidos(c);
@@ -275,7 +276,7 @@ window.GDO = window.GDO || {};
   function vedada(hash, rol) {
     switch (hash) {
       case '#/metricas': return !(rol === 'admin' || rol === 'vendedor');
-      case '#/panel': case '#/produccion': case '#/usuarios': case '#/vehiculos': case '#/vendedores': case '#/rutas': case '#/seguimiento': case '#/precios': return rol !== 'admin';
+      case '#/panel': case '#/produccion': case '#/usuarios': case '#/vehiculos': case '#/vendedores': case '#/rutas': case '#/precios': return rol !== 'admin';
       case '#/mis-ventas': return rol !== 'vendedor';
       case '#/clientes': return !Store.puedeVerCRM();
       case '#/club': return !(rol === 'admin' || rol === 'cajero');
@@ -285,10 +286,10 @@ window.GDO = window.GDO || {};
   }
 
   function titleFor(hash, rol) {
-    if (hash.startsWith('#/rutas/')) return rol === 'admin' ? 'Armador de ruta' : 'Carga de pedidos';
+    if (hash.startsWith('#/rutas/')) return rol !== 'admin' ? 'Carga de pedidos' : editaRuta(hash.split('/')) ? 'Armador de ruta' : 'Estado de la ruta';
     if (hash.startsWith('#/vendedores/')) return rol === 'admin' ? 'Vendedores' : 'Carga de pedidos';
     if (vedada(hash, rol)) hash = '#/pedidos';
-    const map = { '#/panel': 'Tablero', '#/pedidos': rol === 'vendedor' ? 'Carga de pedidos' : 'Pedidos', '#/rutas': 'Rutas', '#/seguimiento': 'Seguimiento', '#/clientes': rol === 'vendedor' ? 'Mis clientes' : 'Clientes', '#/metricas': rol === 'vendedor' ? 'Mis métricas' : 'Métricas', '#/produccion': 'Producción', '#/club': 'GDO Club', '#/promos': 'Promos y descuentos', '#/precios': 'Lista de precios', '#/usuarios': 'Usuarios y roles', '#/vehiculos': 'Vehículos', '#/vendedores': 'Vendedores', '#/mis-ventas': 'Mis ventas' };
+    const map = { '#/panel': 'Tablero', '#/pedidos': rol === 'vendedor' ? 'Carga de pedidos' : 'Pedidos', '#/rutas': 'Rutas', '#/clientes': rol === 'vendedor' ? 'Mis clientes' : 'Clientes', '#/metricas': rol === 'vendedor' ? 'Mis métricas' : 'Métricas', '#/produccion': 'Producción', '#/club': 'GDO Club', '#/promos': 'Promos y descuentos', '#/precios': 'Lista de precios', '#/usuarios': 'Usuarios y roles', '#/vehiculos': 'Vehículos', '#/vendedores': 'Vendedores', '#/mis-ventas': 'Mis ventas' };
     return map[hash] || 'Granja del Oeste';
   }
 
@@ -407,7 +408,7 @@ window.GDO = window.GDO || {};
     clearTimeout(_pendRender); _pendRender = null;
     // Armando una ruta: se actualiza ahí mismo, sin perder los pedidos tildados ni el chofer.
     if (GDO.Views.rutaEditor && GDO.Views.rutaEditor.alDia && GDO.Views.rutaEditor.alDia()) return;
-    if (V.seguimiento && V.seguimiento.alDia && V.seguimiento.alDia()) return;
+    if (V.rutaEstado && V.rutaEstado.alDia && V.rutaEstado.alDia()) return;
     GDO.conScroll(render);
   };
 

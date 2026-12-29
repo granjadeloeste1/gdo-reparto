@@ -1,7 +1,8 @@
-/* ====== Vista: Seguimiento de choferes (pedido de Matías, 29-dic-2026) ======
-   Lo que está pasando en la calle: qué falta con su hora de llegada, qué se entregó y a qué hora.
-   Es SOLO para mirar: no marca entregas ni cambia la ruta. Las horas son las que calcula el celular
-   del chofer (Route.llegadas), las mismas que ven él, el cliente y el bot. */
+/* ====== Vista: Estado de la ruta (pedido de Matías, 29-dic-2026) ======
+   Lo que se ve al abrir una ruta: qué falta con su hora de llegada, qué se entregó, y cómo pagó o qué
+   hay que cobrar. Es SOLO para mirar; para agregar, quitar o modificar está el botón "Editar" (el
+   armador, rutas.js). Las horas son las que calcula el celular del chofer (Route.llegadas), las mismas
+   que ven él, el cliente y el bot. */
 window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
 (function () {
   const { Store, Route } = GDO;
@@ -41,23 +42,44 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   }
 
   const hhmm = (ts) => { const d = new Date(ts); return fmtHora(d.getHours() * 60 + d.getMinutes()); };
-  const _estado = { sel: null };
+  const poner = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; return true; } return false; };
+  // Se repite cada tanto mientras la pantalla siga abierta (la posición del chofer no la redibuja).
+  const cadaTanto = (el, fn) => { const reloj = setInterval(() => { if (!el.isConnected) return clearInterval(reloj); if (!document.hidden && !GDO.tocando()) fn(); }, REFRESCO_MS); };
 
-  GDO.Views.seguimiento = function (c) {
-    c.innerHTML = '<div class="seg-rutas" id="seg-rutas"></div><div id="seg-det"></div>';
-    const tarjetas = c.querySelector('#seg-rutas'), det = c.querySelector('#seg-det');
-    let mapaDe = '', camino = { firma: '', geometry: null };
-
-    const tarjeta = (s, sel) => {
-      const r = s.ruta, hechas = s.entregados.length + s.noEntregados.length, prox = s.falta[0];
-      const estado = r.estado === 'finalizada' ? '🏁 Terminó la ruta' : !s.enCalle ? '🕓 Todavía no salió'
-        : prox ? `Va a <b>${esc(prox.p.cliente)}</b>${prox.eta != null ? ` · llega <b>${fmtHora(prox.eta)}</b>` : ''}` : `✅ Terminó las entregas${s.regreso != null ? ` · vuelve <b>${fmtHora(s.regreso)}</b>` : ''}`;
-      return `<button type="button" class="seg-card${sel ? ' on' : ''}" data-ruta="${esc(r.id)}" aria-pressed="${sel}">
-        <span class="seg-ch">🚚 ${esc(s.chofer)}</span>
-        <span class="seg-num"><b>${hechas}</b> de ${s.total}</span>
-        <span class="seg-bar"><i style="width:${s.total ? Math.round(hechas / s.total * 100) : 0}%"></i></span>
-        <span class="seg-est">${estado}</span></button>`;
+  // Una tarjeta por chofer. Tocarla abre el estado de esa ruta.
+  const tarjeta = (s, sel) => {
+    const r = s.ruta, hechas = s.entregados.length + s.noEntregados.length, prox = s.falta[0];
+    const estado = r.estado === 'finalizada' ? '🏁 Terminó la ruta' : !s.enCalle ? '🕓 Todavía no salió'
+      : prox ? `Va a <b>${esc(prox.p.cliente)}</b>${prox.eta != null ? ` · llega <b>${fmtHora(prox.eta)}</b>` : ''}` : `✅ Terminó las entregas${s.regreso != null ? ` · vuelve <b>${fmtHora(s.regreso)}</b>` : ''}`;
+    return `<button type="button" class="seg-card${sel ? ' on' : ''}" data-ruta="${esc(r.id)}"${sel ? ' aria-current="true"' : ''}>
+      <span class="seg-ch">🚚 ${esc(s.chofer)}</span>
+      <span class="seg-num"><b>${hechas}</b> de ${s.total}</span>
+      <span class="seg-bar"><i style="width:${s.total ? Math.round(hechas / s.total * 100) : 0}%"></i></span>
+      <span class="seg-est">${estado}</span></button>`;
+  };
+  function tarjetas(box, sel) {
+    const pintar = () => {
+      const l = rutasDelDia(GDO.isoHoy()), r = sel && Store.ruta(sel);
+      if (r && !l.includes(r)) l.unshift(r);   // una terminada de otro día, abierta desde "Finalizadas"
+      if (poner(box, l.length ? `<div class="seg-rutas">${l.map((x) => tarjeta(resumen(x), x.id === sel)).join('')}</div>` : ''))
+        box.querySelectorAll('[data-ruta]').forEach((b) => b.onclick = () => { if (b.dataset.ruta !== sel) location.hash = '#/rutas/' + b.dataset.ruta; });
     };
+    pintar();
+    if (!sel) cadaTanto(box, pintar);
+    return pintar;
+  }
+
+  GDO.Views.rutaEstado = function (c, rutaId) {
+    c.innerHTML = `<div class="toolbar"><button class="btn btn-ghost btn-sm" id="seg-volver">← Todas las rutas</button><div class="spacer"></div>
+        <button class="btn btn-primary" id="seg-editar">✏️ Editar ruta</button></div>
+      <div id="seg-rutas"></div>
+      <div id="seg-det"><div id="seg-info"></div><div class="route-layout"><div id="seg-listas"></div><div class="panel seg-mapa"><div id="seg-map" class="mapbox"></div></div></div></div>`;
+    const det = c.querySelector('#seg-det');
+    c.querySelector('#seg-volver').onclick = () => { location.hash = '#/rutas'; };
+    c.querySelector('#seg-editar').onclick = () => { location.hash = '#/rutas/' + rutaId + '/editar'; };
+    if (!Store.ruta(rutaId)) { det.innerHTML = '<div class="empty">Ruta no encontrada.</div>'; c.querySelector('#seg-editar').remove(); return; }
+    const pintarTarjetas = tarjetas(c.querySelector('#seg-rutas'), rutaId);
+    let mapaDe = '', camino = { firma: '', geometry: null };
 
     const pago = (x) => { const g = pagoDe(x.p, x.st); return `<span class="chip ${g.cls} seg-pago">${esc(g.txt)}</span>`; };
     const parada = (x, der, extra) => `<div class="stop seg-stop" data-ver="${esc(x.id)}" role="button" tabindex="0">
@@ -69,7 +91,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
 
     const detalle = (s) => {
       const r = s.ruta, ef = efectivoRuta(r), fin = r.estado === 'finalizada';
-      const falta = s.falta.map((x) => parada(x, fin ? 'Quedó sin hacer' : x.eta != null ? `<span class="seg-h">${fmtHora(x.eta)}</span>` : '—'));
+      const falta = s.falta.map((x) => parada(x, fin ? 'Quedó sin hacer' : x.eta != null ? `<span class="seg-h">${fmtHora(x.eta)}</span>` : s.vivo ? 'calculando…' : '—'));
       const ent = s.entregados.map((x) => parada(x, x.ts ? hhmm(x.ts) : '—'));
       const no = s.noEntregados.map((x) => { const e = (x.p.historia || []).filter((h) => h && h.est === 'no_entregado' && h.detalle).pop(); return parada(x, x.ts ? hhmm(x.ts) : '—', e ? `<div class="small" style="color:#b32020">Motivo: ${esc(e.detalle)}</div>` : ''); });
       const aviso = !s.enCalle ? (fin ? '' : '🕓 El chofer todavía no aceptó la ruta. Las horas de llegada aparecen cuando sale.')
@@ -77,8 +99,6 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       return { txt: `<div class="seg-info"><b>${esc(r.nombre)}</b> · ${fmtFecha(r.fecha)}${s.enCalle && s.regreso != null ? ` · Vuelve al depósito <b>${fmtHora(s.regreso)}</b>` : ''}${ef.total || ef.sinTicket.length ? ` · 💵 A rendir <b>$${ef.total.toLocaleString('es-AR')}</b>${ef.sinTicket.length ? ` (${ef.sinTicket.length} sin ticket)` : ''}` : ''}${aviso ? `<div class="small">${aviso}</div>` : ''}</div>`,
         listas: bloque(fin ? '↩️ Quedó sin hacer' : '🚚 Falta entregar', falta, fin ? '' : 'No queda nada por entregar.') + bloque('✕ No entregado', no) + bloque('✅ Entregado', ent, 'Todavía no entregó ninguno.') };
     };
-
-    const poner = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; return true; } return false; };
 
     function mapa(s) {
       const r = s.ruta, todas = s.falta.concat(s.entregados, s.noEntregados).sort((a, b) => a.num - b.num);
@@ -100,19 +120,10 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     }
 
     const pintar = () => {
-      const lista = rutasDelDia(GDO.isoHoy()).map((r) => resumen(r));
-      if (!lista.length) {
-        poner(tarjetas, ''); mapaDe = ''; _estado.sel = null;
-        poner(det, '<div class="panel"><div class="empty">No hay rutas para hoy. Cuando asignes una a un chofer, la seguís desde acá.</div></div>'); return;
-      }
-      const s = lista.find((x) => x.ruta.id === _estado.sel) || lista[0];
-      _estado.sel = s.ruta.id;
-      if (poner(tarjetas, lista.map((x) => tarjeta(x, x === s)).join(''))) tarjetas.querySelectorAll('[data-ruta]').forEach((b) => b.onclick = () => { _estado.sel = b.dataset.ruta; pintar(); });
-      if (!det.querySelector('#seg-map')) {
-        det._html = null; mapaDe = '';
-        det.innerHTML = '<div id="seg-info"></div><div class="route-layout"><div id="seg-listas"></div><div class="panel seg-mapa"><div id="seg-map" class="mapbox"></div></div></div>';
-      }
-      const d = detalle(s), listas = det.querySelector('#seg-listas');
+      const r = Store.ruta(rutaId);
+      if (!r) return;
+      const s = resumen(r), d = detalle(s), listas = det.querySelector('#seg-listas');
+      pintarTarjetas();
       poner(det.querySelector('#seg-info'), d.txt);
       if (poner(listas, d.listas)) listas.querySelectorAll('[data-ver]').forEach((b) => {
         b.onclick = () => { if (Store.pedido(b.dataset.ver)) GDO.pedidoModal(b.dataset.ver, () => GDO.App.render()); };
@@ -121,13 +132,13 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       mapa(s);
     };
     pintar();
-
-    // La posición del chofer no redibuja la pantalla: se mira acá cada tanto.
-    const reloj = setInterval(() => { if (!c.isConnected) return clearInterval(reloj); if (!document.hidden && !GDO.tocando()) pintar(); }, REFRESCO_MS);
+    cadaTanto(c, pintar);
     // La llama app.js cuando llega un cambio: se actualiza en el lugar, sin mover el mapa ni la pantalla.
-    GDO.Views.seguimiento.alDia = () => { if (!c.isConnected || location.hash !== '#/seguimiento') return false; pintar(); return true; };
+    // Si la ruta se borró, false: se redibuja entera y avisa que no está.
+    GDO.Views.rutaEstado.alDia = () => { if (!c.isConnected || location.hash !== '#/rutas/' + rutaId || !Store.ruta(rutaId) || Store.ruta(rutaId).estado === 'borrador') return false; pintar(); return true; };
   };
-  GDO.Views.seguimiento.pagoDe = pagoDe;
-  GDO.Views.seguimiento.resumen = resumen;
-  GDO.Views.seguimiento.rutasDelDia = rutasDelDia;
+  GDO.Views.rutaEstado.tarjetas = tarjetas;
+  GDO.Views.rutaEstado.pagoDe = pagoDe;
+  GDO.Views.rutaEstado.resumen = resumen;
+  GDO.Views.rutaEstado.rutasDelDia = rutasDelDia;
 })();
