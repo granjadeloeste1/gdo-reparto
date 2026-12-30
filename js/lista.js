@@ -645,7 +645,7 @@ window.GDO = window.GDO || {};
   GDO.Lista = {
     prepDe, PREPS, unidadDeItem, prepConTrabajo, prepRecargo, RECARGO_KG, opcionPara,
     cargar, buscar, renglon, precioPorEscalon, etiqueta, plural, kgDeItem,
-    nombreOpcion, nombreItem, montoItem, equivDe,
+    nombreOpcion, nombreItem, claro, montoItem, equivDe,
     UNIDADES: TODAS,
     // (Antes leían una variable `_opciones` que ya no existe desde que hay dos
     // catálogos: tiraban error. Nadie las usaba hasta la sección Vendedores.)

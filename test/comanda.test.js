@@ -222,3 +222,49 @@ test('Excel de pedidos uno por uno: un renglón por producto y el total una sola
   assert.deepStrictEqual(['Fecha de entrega', 'Indicaciones', 'Pagado', 'Medio de pago', 'Notas'].map((t) => col(f[0], t)), ['30/12/2026', 'Timbre/Dto 2A', 'No', 'Efectivo', 'Portón verde']);
   assert.deepStrictEqual(['Forma de entrega', 'Dirección', 'Indicaciones', 'Pagado'].map((t) => col(f[3], t)), ['Retiro en sucursal', '', 'Retira: 11:30', 'Sí']);
 });
+
+test('todo lo de las dos listas, repartido en pedidos, está en la comanda y suma lo mismo', () => {
+  const peds = Array.from({ length: 20 }, () => ({ cliente: 'X', items: [] }));
+  let i = 0;
+  ['mayorista', 'minorista'].forEach((l) => L.opciones(l).forEach((o) => { const p = peds[i++ % 20]; p.lista = p.lista || l; p.items.push(plano(L.renglon(o, 2))); }));
+  const com = comanda(peds);
+  assert.deepStrictEqual(plano(C.controlar(peds, com)), []);
+  const perdidos = com.filter((f) => f.cat === 'OTROS PRODUCTOS').map((f) => f.nombre);
+  assert.deepStrictEqual(perdidos, [], 'productos de la lista sin su rubro');
+});
+
+test('el control avisa si a la comanda le falta un producto, una cantidad o un nombre', () => {
+  const peds = [{ cliente: 'A', items: [r(/^SUPREMAS$/, 10), r(/POLLO FRESCO DON EDGARDO/, 2)] }];
+  const com = comanda(peds);
+  assert.deepStrictEqual(plano(C.controlar(peds, com)), []);
+  assert.match(C.controlar(peds, com.slice(1)).join(), /Falta en la comanda/);
+  const otra = JSON.parse(JSON.stringify(com)); otra[0].totales[0].total -= 1;
+  assert.match(C.controlar(peds, otra).join(), /No coincide la cantidad/);
+  const raro = [{ cliente: 'B', items: [{ producto: '', cantidad: 3, unidad: 'kg' }] }, { cliente: 'C', items: [] }];
+  assert.strictEqual(comanda(raro).length, 1, 'un producto sin nombre no se saltea');
+  assert.strictEqual(C.controlar(raro, comanda(raro)).length, 2);
+});
+
+test('los canelones dicen CANELONES y van con los canelones, los escriban como los escriban', () => {
+  const it = (producto, unidad) => ({ producto, cantidad: 1, unidad });
+  const com = comanda([
+    { lista: 'minorista', items: [it('CANELONES RICOTA Y VERDURA (BANDEJA X 6 UNIDADES) (1 bandeja)', 'unidad')] },
+    { lista: 'mayorista', items: [it('RICOTA Y VERDURA (BANDEJA X 6 UNIDADES)', 'bandeja')] },
+    { items: [it('Canelones de ricota y verdura', 'unidad')] },
+    { items: [it('Canelones de carne', 'unidad')] },
+  ]);
+  assert.ok(com.every((f) => /CANELONES/i.test(f.nombre)), com.map((f) => f.nombre).join());
+  assert.ok(com.every((f) => f.cat === 'CANELONES CASEROS'), com.map((f) => f.cat).join());
+  assert.strictEqual(com.length, 2);
+  const rv = com.find((f) => /ricota y verdura/i.test(f.nombre));
+  assert.deepStrictEqual(rv.totales, [{ total: 3, totUni: 'bandeja' }]);
+});
+
+test('la sección pegada al nombre no arma otro renglón, y "1 unidad" de maple es 1 maple', () => {
+  const com = comanda([
+    { items: [{ producto: 'TROZADO DE POLLO FRESCO › CUARTO TRASERO', cantidad: 1, unidad: 'kg' }, { producto: 'MAPLE B1 X UNIDAD (30 huevos grandes)', cantidad: 1, unidad: 'unidad' }] },
+    { items: [{ producto: 'CUARTO TRASERO', cantidad: 3, unidad: 'kg' }, { producto: 'MAPLE B1 X UNIDAD (1 maple)', cantidad: 2, unidad: 'maple' }] },
+  ]);
+  assert.strictEqual(com.length, 2);
+  assert.deepStrictEqual(com.map((f) => f.totales), [[{ total: 4, totUni: 'kg' }], [{ total: 3, totUni: 'maple' }]]);
+});

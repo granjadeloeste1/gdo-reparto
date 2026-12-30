@@ -37,7 +37,11 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   /* Unidad NORMALIZADA del renglón: "u" y "un" son la misma cosa (si no, salían
      sumas absurdas como "27 u + 1 un"), y si la unidad guardada no dice nada
      pero el nombre declara el envase ("… (1 caja)"), esa es la unidad real. */
-  const uniDe = (it) => (GDO.Lista ? GDO.Lista.unidadDeItem(it) : String((it && (it.unidad || it.u)) || '').trim());
+  const uniDe = (it) => {
+    const u = GDO.Lista ? GDO.Lista.unidadDeItem(it) : String((it && (it.unidad || it.u)) || '').trim();
+    // "1 unidad" de algo que la lista vende por maple, bandeja o bolsa es 1 maple, 1 bandeja, 1 bolsa.
+    return u === 'unidad' ? (unidadLista(nomProd(it)) || u) : u;
+  };
   /* NOMBRE del producto. Lo que se pide suelto (una pieza de bondiola) tiene que
      decirlo: con el nombre de la fila ("… X CAJA DE 20 KG") la comanda mandaba a
      preparar cajas en vez de piezas. Ver GDO.Lista.nombreItem. */
@@ -56,9 +60,13 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   const RE_CANT_NOMBRE = /\s*\(\s*(?:x\s*\d+|\d+\s*(cajas?|caj[oó]n(es)?|unidad(es)?|bultos?|paquetes?|maples?|bandejas?|bolsas?|piezas?))\s*\)\s*$/i;
   // La descripción de la lista, que algunos pedidos traen pegada al nombre: "(Precio x unidad (CONGELADO))".
   const RE_DESC_NOMBRE = /\s*\((precio x|pollo econ[oó]mico|trozado de)\b.*$/i;
-  const nomProd = (it) => filaDe(it).replace(RE_DESC_NOMBRE, '').replace(RE_CANT_NOMBRE, '').replace(/\s+X\s+CAJ(AS?|[OÓ]N(ES)?)\s+(DE\s+)?\d+(?:[.,]\d+)?\s*KGS?\.?\s*$/i, '').trim();
+  /* SIEMPRE con el rubro adelante (GDO.Lista.claro): en la lista los canelones figuran como "RICOTA Y
+     VERDURA (BANDEJA…)", y así, sin la palabra CANELONES, en la comanda no se encontraban. */
+  const nomProd = (it) => { const n = nomPelado(it); return GDO.Lista && GDO.Lista.claro ? GDO.Lista.claro(n) : n; };
+  const nomPelado = (it) => filaDe(it).replace(RE_DESC_NOMBRE, '').replace(RE_CANT_NOMBRE, '').replace(/\s+X\s+CAJ(AS?|[OÓ]N(ES)?)\s+(DE\s+)?\d+(?:[.,]\d+)?\s*KGS?\.?\s*$/i, '').trim();
   const filaDe = (it) => {
-    const orig = String((it && (it.producto || it.nombre)) || '').trim();
+    // Algunos pedidos traen la sección pegada: "TROZADO DE POLLO FRESCO › CUARTO TRASERO".
+    const orig = String((it && (it.producto || it.nombre)) || '').replace(/^.*›\s*/, '').trim();
     const eq = (GDO.Lista && GDO.Lista.equivDe) ? GDO.Lista.equivDe(orig) : null;   // minorista → mayorista
     let n = eq ? eq.n : orig;
     // Si el pedido guardó el nombre de una forma suelta, volvemos a la fila de la lista.
@@ -108,8 +116,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   /* El nombre pelado, sin el envase ni el peso: "BOCADITOS DE ESPINACA" (así lo guarda la tienda) es
      "BOCADITOS DE ESPINACA X 5 KG" de la lista. Solo se usa para saber la CATEGORÍA. */
   const pelado = (s) => {
-    const n = sinParen(sinParen(sinForma(s)).replace(/\s+X\s+\d+(?:[.,]\d+)?\s*KGS?\.?\s*$/i, ''));
-    return GDO.CRM ? GDO.CRM.prodKey(n) : n.toLowerCase();
+    const n = sinParen(sinParen(sinForma(s)).replace(/\s+(RETAIL|GRANEL)\b/gi, '').replace(/\s+X\s+\d+(?:[.,]\d+)?\s*KGS?\.?\s*$/i, ''));
+    return (GDO.CRM ? GDO.CRM.prodKey(n) : n.toLowerCase()).replace(/\bde\s+/g, '');
   };
   function opcionPelada(nom) {
     const k = pelado(nom);
@@ -121,17 +129,31 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   /* QUÉ PRODUCTO ES, para sumarlo en un solo renglón: el de la lista. "CHURRASQUITO DE POLLO" y
      "CHURRASQUITO DE POLLO (CONGELADO) X 1 KG" son el mismo. Solo si en la lista hay UNO que se llame
      así: con dos (medallón x 5 kg y x 6 kg, milanesa de suprema y de pata y muslo) no se adivina. */
-  function claveProducto(nom) {
-    const k = clave(nom);
-    if (!GDO.Lista || !GDO.Lista.opciones) return k;
-    const deLista = {};
-    ['mayorista', 'minorista'].forEach((l) => GDO.Lista.opciones(l).forEach((o) => {
-      const n = nomProd({ producto: o.fila || o.nombre });
-      deLista[clave(n)] = pelado(n);
+  // Los productos de las dos listas: clave → { p: nombre pelado, us: en qué unidades se vende }.
+  let _cat = null, _catDe = '';
+  function catalogo() {
+    if (!GDO.Lista || !GDO.Lista.opciones) return {};
+    const ls = ['mayorista', 'minorista'].map((l) => GDO.Lista.opciones(l));
+    const firma = ls.map((ops) => ops.length + ':' + ops.map((o) => (o.fila || '') + o.nombre + o.unidad).join('|')).join('#');
+    if (_cat && _catDe === firma) return _cat;
+    _cat = {}; _catDe = firma;
+    ls.forEach((ops) => ops.forEach((o) => {
+      const n = nomProd({ producto: o.fila || o.nombre }), k = clave(n);
+      const x = _cat[k] || (_cat[k] = { p: pelado(n), us: [] });
+      if (x.us.indexOf(o.unidad) < 0) x.us.push(o.unidad);
     }));
-    if (deLista[k] != null) return k;
-    const p = pelado(nom), iguales = Object.keys(deLista).filter((x) => deLista[x] === p);
+    return _cat;
+  }
+  function claveProducto(nom) {
+    const k = clave(nom), deLista = catalogo();
+    if (deLista[k]) return k;
+    const p = pelado(nom), iguales = Object.keys(deLista).filter((x) => deLista[x].p === p);
     return iguales.length === 1 ? iguales[0] : k;
+  }
+  // La unidad en que se vende, solo si es una sola y no es por kilo.
+  function unidadLista(nom) {
+    const x = catalogo()[claveProducto(nom)];
+    return x && x.us.length === 1 && x.us[0] !== 'kg' ? x.us[0] : '';
   }
   function opcionDe(nom) {
     if (!GDO.Lista || !GDO.Lista.opcionPara) return null;
@@ -150,9 +172,19 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     min.forEach((o) => { const c = String(o.seccion || '').split(' · ')[0] || OTROS; if (orden[c] == null) orden[c] = 1000 + i++; });
     return orden;
   }
+  /* Escrito a mano y sin figura en la lista: el rubro se saca de la palabra que lo dice. "Canelones de
+     carne" va con los canelones, no perdido al final en "OTROS PRODUCTOS". */
+  const RUBROS = [[/CANELON/i, /CANELON/i], [/SOJA/i, /SOJA/i], [/VEGANA/i, /VEGAN/i], [/TEQUE/i, /TEQUE/i], [/^TARTA/i, /TARTA/i], [/HUEVO|MAPLE/i, /HUEVO/i],
+    [/REBOZADOR|PAN RALLADO/i, /REBOZADOR/i], [/^SUPREMA.*CONGELADA/i, /SUPREMA CONGELADA/i], [/^POLLO (FRESCO|SECO)/i, /CAJONES/i], [/^PAPAS?\b/i, /PAPAS/i],
+    [/MERLUZA A LA ROMANA/i, /ARTICO/i], [/MEDALL|NUGGET|PATITAS|DINOS|FORMITAS|BOCADITOS|CA[ÑN]ONCITOS/i, /GRANGYS/i], [/^(BONDIOLA|MATAMBRITO|CARRE|PECHITO)/i, /CERDO|BONDIOLA/i], [/^(HAMBURGUESA|MILANESA|ALB[OÓ]NDIGA|ARROLLADO)/i, /ELABORADOS/i]];
+  function rubroPorNombre(nom) {
+    const r = RUBROS.find((x) => x[0].test(nom));
+    if (!r) return OTROS;
+    return Object.keys(ordenCategorias()).find((c) => r[1].test(c)) || OTROS;
+  }
   function categoriaDe(it) {
-    const op = opcionDe(nomDe(it));
-    if (!op) return OTROS;
+    const op = opcionDe(nomDe(it)) || opcionDe(nomProd(it));
+    if (!op) return rubroPorNombre(nomProd(it));
     const s = String(op.seccion || '').trim();
     // En la minorista la sección es "Categoría · Subcategoría": va la categoría.
     return (op.lista === 'minorista' ? s.split(' · ')[0] : s) || OTROS;
@@ -297,12 +329,12 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   const fracsFila = (r) => (r.partes.length === 1 ? [fracTxt(r.partes[0])] : r.partes.map((x) => x.frac || 'a granel'));
   const cantsFila = (r) => (r.partes.length === 1 ? [cantNum(r.partes[0])] : r.partes.map((x) => (x.cant == null ? totalTxt(x) : nUm(x.cant))));
 
+  const SIN_NOMBRE = 'PRODUCTO SIN NOMBRE (mirar los pedidos uno por uno)';
   function consolidar(list) {
     const g = {}, claves = {};
     list.forEach((p) => {
       (p.items || []).forEach((it) => {
-        const nom = nomProd(it);
-        if (!nom) return;
+        const nom = nomProd(it) || SIN_NOMBRE;                  // nada se saltea: si no tiene nombre, se avisa
         const uni = uniDe(it);
         const cant = Number(it.cantidad != null ? it.cantidad : it.cant) || 0;
         /* UNA FILA POR PRODUCTO, sin repetidos (pedido de Matías, 24-dic-2026). Las presentaciones
@@ -341,6 +373,38 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     return Object.keys(g).map((k) => g[k]).map((r) => { delete r._peds; r.partes.sort((a, b) => b.fk - a.fk); return r; }).sort((a, b) =>
       (posCat(orden, a.cat) - posCat(orden, b.cat)) || a.nombre.localeCompare(b.nombre, 'es'));
   }
+  /* CONTROL: vuelve a contar los pedidos uno por uno, por otro camino, y lo compara con la comanda.
+     Devuelve lo que no coincide (vacío = la comanda tiene todo). Pedido de Matías, 29-dic-2026. */
+  function controlar(list, com) {
+    const mal = [], suma = {}, enCom = {};
+    list.forEach((p) => {
+      if (!(p.items || []).length) mal.push('Hay un pedido sin productos cargados: ' + (p.cliente || 'sin nombre'));
+      (p.items || []).forEach((it) => {
+        const nom = nomProd(it) || SIN_NOMBRE, k = claveProducto(nom);
+        const s = suma[k] || (suma[k] = { nom: nom, t: {} });
+        partesLista(it, p).forEach((x) => { s.t[x.totUni] = (s.t[x.totUni] || 0) + x.total; });
+      });
+    });
+    com.forEach((r) => { const e = enCom[claveProducto(r.nombre)] = {}; r.totales.forEach((t) => { e[t.totUni] = t.total; }); });
+    Object.keys(suma).forEach((k) => {
+      const e = enCom[k];
+      if (suma[k].nom === SIN_NOMBRE) mal.push('Hay un producto sin nombre en un pedido');
+      if (!e) { mal.push('Falta en la comanda: ' + suma[k].nom); return; }
+      Object.keys(suma[k].t).forEach((u) => { if (Math.abs((e[u] || 0) - suma[k].t[u]) > 0.02) mal.push('No coincide la cantidad de ' + suma[k].nom); });
+    });
+    return mal;
+  }
+  // Lo que ese día existe pero NO está en esta comanda, para que no sea una sorpresa.
+  function afuera() {
+    const todos = (Store.pedidos() || []).filter((p) => fechaEfectiva(p) === dia && p.estado !== 'no_entregado');
+    const out = [];
+    const cerr = incluirCerrados ? 0 : todos.filter((p) => p.estado === 'entregado' && tiposSel[tipoDe(p)]).length;
+    if (cerr) out.push(cerr + (cerr === 1 ? ' pedido ya entregado o retirado' : ' pedidos ya entregados o retirados'));
+    TIPOS.filter((t) => !tiposSel[t]).forEach((t) => { const n = todos.filter((p) => tipoDe(p) === t).length; if (n) out.push(n + ' de ' + TIPO_T[t].toLowerCase() + ' (sin tildar)'); });
+    return out;
+  }
+  const ahoraTxt = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' a las ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+
   // Filas ya ordenadas → grupos { cat, filas } en el mismo orden.
   function porCategoria(filas, catDe) {
     const out = [];
@@ -463,6 +527,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     const com = consolidar(list);
     const orden = ordenCategorias();
     const gruposCom = porCategoria(com, (r) => r.cat);
+    const mal = controlar(list, com), fuera = afuera();
     const nRet = list.filter((p) => esRetiro(p)).length;
     const kgTot = com.reduce((a, r) => a + r.kg, 0);
     const total = list.reduce((a, p) => a + (GDO.CRM ? GDO.CRM.montoDe(p) : 0), 0);
@@ -509,9 +574,12 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         <div class="solo-print pr-hoja">
           <div class="pr-hoja-h">
             <img src="assets/logo-horizontal-color.svg" alt="Granja del Oeste"/>
-            <div><b>Comanda de producción · ${esc(tituloTipos())}</b><span>${esc(largo(dia))} · ${list.length} pedidos</span></div>
+            <div><b>Comanda de producción · ${esc(tituloTipos())}</b><span>${esc(largo(dia))} · ${list.length} pedidos · armada el ${esc(ahoraTxt())}</span></div>
           </div>
         </div>
+        ${mal.length ? `<div class="pr-aviso mal">⛔ <b>Revisar antes de preparar:</b> ${mal.map(esc).join(' · ')}</div>` : ''}
+        ${fuera.length ? `<div class="pr-aviso">⚠️ <b>No están sumados acá:</b> ${esc(fuera.join(' · '))}</div>` : ''}
+        <div class="pr-indice"><b>En esta comanda hay ${com.length} productos:</b> ${gruposCom.map((g) => `<span>${esc(g.cat)} <b>${g.filas.length}</b></span>`).join('')}</div>
         <div class="panel">
           <div class="panel-h">
             <h3>🍗 Hay que preparar</h3>
@@ -649,7 +717,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       const vacia = { v: [''] };
 
       // Hoja 1: COMANDA
-      const f1 = [titulo('COMANDA DE PRODUCCIÓN · ' + tituloTipos()), subt(largo(dia) + ' · ' + list.length + ' pedidos'), vacia,
+      const f1 = [titulo('COMANDA DE PRODUCCIÓN · ' + tituloTipos()), subt(largo(dia) + ' · ' + list.length + ' pedidos · armada el ' + ahoraTxt()),
+        subt([controlar(list, com).length ? 'REVISAR: ' + controlar(list, com).join(' · ') : '', afuera().length ? 'NO ESTÁN SUMADOS ACÁ: ' + afuera().join(' · ') : ''].filter(Boolean).join(' — ')),
         { v: ['Producto', 'Total', 'Fracción', 'Cantidad', 'Preparación / aclaraciones', 'En pedidos'], estilo: st.head }];
       porCategoria(com, (r) => r.cat).forEach((g) => {
         f1.push({ v: [g.cat, '', '', '', '', ''], estilo: st.cat, unir: true });
@@ -890,7 +959,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
      achica hasta entrar: sale más chico, nunca cortado. */
   async function pdfPorHojas(h2p, cont, holder, unaPorHoja) {
     const mm = 96 / 25.4, ANCHO = 190, ALTO = 275;           // área útil del A4, en mm
-    const altoPx = ALTO * mm - 4;
+    const altoPx = ALTO * mm - 4 - 56;                       // 56 = el renglón "Hoja 1 de 2" y el "sigue en la hoja 2"
     const alto = (el) => el.getBoundingClientRect().height;
     // 1) Piezas que no se parten, en orden. { el, h, tabla?, nuevaHoja?, corte? }
     const piezas = [];
@@ -907,7 +976,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             Array.from(el.children).forEach((x) => poner(x, x.classList.contains('pr-corte') ? { corte: true } : { pedido: true }));
           } else if (el.tagName === 'TABLE' && el.tBodies.length) {
             const cab = el.tHead ? alto(el.tHead) : 0;
-            Array.from(el.tBodies[0].rows).forEach((tr) => poner(tr, { tabla: el, cab: cab }));
+            Array.from(el.tBodies[0].rows).forEach((tr) => poner(tr, { tabla: el, cab: cab, cat: tr.classList.contains('pr-cat') }));
           } else if (el.querySelector && el.querySelector('.pr-peds, table.pr-com')) bajar(el);
           else poner(el);
         });
@@ -917,16 +986,23 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     const hojas = [];
     let hoja = null, usado = 0;
     const abrir = () => { hoja = []; hojas.push(hoja); usado = 0; };
+    let rubro = null;                                          // el último título de categoría puesto
+    const pide = (p) => { const ant = hoja && hoja[hoja.length - 1]; return p.h + (p.tabla && !(ant && ant.tabla === p.tabla) ? p.cab : 0) + (p.pedido ? 12 : 0); };
     piezas.forEach((p, i) => {
-      const ant = hoja && hoja[hoja.length - 1];
-      const necesita = p.h + (p.tabla && !(ant && ant.tabla === p.tabla) ? p.cab : 0) + (p.pedido ? 12 : 0);
+      // Un título de categoría no queda solo al pie: se lleva con su primer producto.
+      const necesita = pide(p) + (p.cat && piezas[i + 1] ? piezas[i + 1].h : 0);
       const sola = unaPorHoja && p.pedido && hoja && hoja.some((x) => x.pedido);
       if (p.corte) {                                           // la tijera va solo ENTRE dos pedidos de la misma hoja
         const sig = piezas[i + 1];
         if (!hoja || !sig || unaPorHoja || usado + p.h + sig.h + 12 > altoPx) return;
       }
-      if (!hoja || p.nuevaHoja || sola || (usado + necesita > altoPx && hoja.length)) abrir();
-      hoja.push(p); usado += necesita;
+      if (!hoja || p.nuevaHoja || sola || (usado + necesita > altoPx && hoja.length)) {
+        const mitad = hoja && p.tabla && !p.cat && rubro && rubro.tabla === p.tabla;
+        abrir();
+        if (mitad) { const c2 = Object.assign({}, rubro, { sigue: true }); usado += pide(c2); hoja.push(c2); }   // la hoja nueva dice de qué rubro viene
+      }
+      usado += pide(p); hoja.push(p);
+      if (p.cat) rubro = p;
     });
     // 3) Cada hoja se arma en su propio contenedor (mismo ancho y estilos) y se fotografía.
     const worker0 = h2p().set({ margin: 10, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, html2canvas: { scale: 1, backgroundColor: '#ffffff' } });
@@ -939,6 +1015,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       const pag = document.createElement('div');
       pag.className = cont.className;
       let tablaAct = null, cuerpo = null, lista = null;
+      const N = hojas.length;
+      const tira = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; pag.appendChild(d); };
+      if (N > 1) tira('pr-pag', 'Hoja ' + (n + 1) + ' de ' + N);
       hojas[n].forEach((p) => {
         if (p.tabla) {
           if (tablaAct !== p.tabla) {
@@ -947,12 +1026,15 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             cuerpo = document.createElement('tbody'); t.appendChild(cuerpo);
             pag.appendChild(t); tablaAct = p.tabla; lista = null;
           }
-          cuerpo.appendChild(p.el.cloneNode(true));
+          const fila = p.el.cloneNode(true);
+          if (p.sigue) fila.cells[0].textContent += ' (sigue)';
+          cuerpo.appendChild(fila);
         } else if (p.pedido || p.corte) {
           if (!lista) { lista = document.createElement('div'); lista.className = 'pr-peds'; pag.appendChild(lista); tablaAct = null; }
           lista.appendChild(p.el.cloneNode(true));
         } else { pag.appendChild(p.el.cloneNode(true)); tablaAct = null; lista = null; }
       });
+      if (n < N - 1) tira('pr-sigue', '➜ SIGUE EN LA HOJA ' + (n + 2) + ' DE ' + N);
       holder.appendChild(pag);
       const canvas = await h2p().set({ margin: 10, pagebreak: { mode: [] }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' } }).from(pag).toCanvas().get('canvas');
@@ -967,5 +1049,5 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   }
   GDO._pdfPorHojas = pdfPorHojas;   // para poder probarlo aparte
   // Lo que usan las pruebas automáticas (test/comanda.test.js). No lo usa ninguna pantalla.
-  GDO._comanda = { consolidar, partesDe, partesLista, nomProd, categoriaDe, locOrden, filasPedidos, COLS_PEDIDOS };
+  GDO._comanda = { consolidar, controlar, afuera, partesDe, partesLista, nomProd, categoriaDe, locOrden, filasPedidos, COLS_PEDIDOS };
 })();
