@@ -560,7 +560,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
      es el del dueño del código…) sale en rojo: hay que abrirlo antes de cobrar. */
   function chipDesc(p) {
     if (!p.descuento || !p.descuento.codigo) return '';
-    const v = GDO.Desc ? GDO.Desc.validar(p.descuento.codigo, { telefono: p.telefono, lista: p.lista === 'minorista' ? 'minorista' : 'mayorista',
+    const v = GDO.Desc ? GDO.Desc.validar(p.descuento.codigo, { telefono: p.telEscrito || p.telefono, lista: p.lista === 'minorista' ? 'minorista' : 'mayorista',
       pedidoId: p.id, creado: p.creado || p.ts, guardado: true }) : { ok: true };
     return v.ok
       ? ' <span class="chip chip-desc" style="font-size:10px" title="Código ' + esc(p.descuento.codigo) + '">🎟️ ' + esc(String(p.descuento.pct)) + '% OFF</span>'

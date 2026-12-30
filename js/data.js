@@ -792,7 +792,8 @@ window.GDO = window.GDO || {};
     // pedido sin cerrar para el mismo día. Vale el último, salvo que se marque que son pedidos distintos
     // (sonDistintos). Devuelve los grupos, cada uno ordenado del más viejo al más nuevo. Con 'dia', solo ese día.
     repetidos(dia) {
-      const u8 = (p) => String(p.telefono || '').replace(/\D/g, '').slice(-8);
+      // telEscrito: el que había puesto en la página si no era el del WhatsApp. Dos personas que piden desde un mismo celular no son un repetido.
+      const u8 = (p) => String(p.telEscrito || p.telefono || '').replace(/\D/g, '').slice(-8);
       const nd = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const g = {};
       db.pedidos.forEach((p) => {

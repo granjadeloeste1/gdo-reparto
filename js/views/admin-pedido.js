@@ -162,8 +162,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             <span class="help">Va aparte de la dirección para que el mapa la encuentre. El chofer lo ve en un renglón propio.</span></div>
           <div class="field" id="f-w-loc"><label>Localidad</label><input id="f-loc" value="${esc(p ? (p.localidad || '') : (pf.localidad || ''))}" placeholder="Se completa al elegir la dirección"/></div>
           <div class="field" id="f-w-ec"><label>Entre calles</label><input id="f-ec" value="${esc(p ? p.entrecalles : (pf.entrecalles || ''))}" placeholder="Calle A y Calle B"/></div>
-          <div class="field"><label>Teléfono *</label><input id="f-tel" inputmode="tel" value="${esc(p ? p.telefono : (pf.telefono || ''))}" placeholder="11 5555-5555"/>
-            <span class="help">Si no lo pasó, el número desde el que nos escribió.</span></div>
+          <div class="field"><label>Teléfono *</label><input id="f-tel" inputmode="tel" value="${esc(p ? p.telefono : (pf.telefono || ''))}" placeholder="11 5555-5555"${p && p.telWsp ? ' readonly style="background:#f3efe9;color:#6b6259"' : ''}/>
+            <span class="help">${p && p.telWsp ? '🔒 Es el WhatsApp desde el que hizo el pedido: queda fijo.' : 'El WhatsApp desde el que nos escribió: 11 y 8 números más.'}</span></div>
           <div class="field"><label id="f-lbl-fec">Fecha de entrega</label><input id="f-fec" type="date" value="${esc(p ? efFechaEntrega(p) : '')}"/>
             <span class="help" id="f-help-fec">${p && p.diaEntrega ? 'El cliente eligió <b>' + esc(p.diaEntrega) + '</b> · agendada al próximo. ' : ''}Podés cambiarla a mano.</span></div>
           <div class="field" id="f-w-vent"><label id="f-lbl-vent">Ventana horaria</label>
@@ -286,7 +286,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         var desc = (p && p.descuento && p.descuento.codigo)
           ? { codigo: p.descuento.codigo, pct: p.descuento.pct, guardado: true } : null;
         const descBox = node.querySelector('#f-desc');
-        const ctxDesc = () => ({ telefono: node.querySelector('#f-tel').value, lista: lista,
+        const ctxDesc = () => ({ telefono: (p && p.telEscrito) || node.querySelector('#f-tel').value, lista: lista,
           pedidoId: p ? p.id : null, creado: pedCreado, guardado: !!(desc && desc.guardado) });
         const validarDesc = () => (desc && GDO.Desc ? GDO.Desc.validar(desc.codigo, ctxDesc()) : null);
         // El % que se aplica: el que quedó guardado en el pedido (si después se
@@ -560,9 +560,14 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
           // TELÉFONO OBLIGATORIO (regla de Matias, 24-nov-2026): sin él no se le puede avisar, preguntar
           // si retiró ni reprogramar. Si no lo dio, va el número desde el que escribió por WhatsApp.
           // Un pedido viejo ya cerrado se puede corregir aunque no lo tenga.
-          const telOk = String(node.querySelector('#f-tel').value || '').replace(/\D/g, '').length >= 8;
+          // Y con el formato que usan los avisos: 10 números, 11 adelante (30-dic-2026). El que no se tocó, queda como está.
+          const telEl = node.querySelector('#f-tel');
+          const telNuevo = !p || telEl.value.trim() !== String(p.telefono || '').trim();
+          const telLimpio = GDO.Wpp.normalizar(telEl.value);
+          if (telNuevo && telLimpio) telEl.value = telLimpio;
+          const telOk = telNuevo ? !!telLimpio : telEl.value.replace(/\D/g, '').length >= 8;
           if (!telOk && !(p && ['entregado', 'no_entregado'].includes(p.estado))) {
-            toast('Falta el teléfono. Si el cliente no lo pasó, poné el número desde el que nos escribió por WhatsApp.', 'err');
+            toast(telEl.value.trim() ? 'Revisá el teléfono: 11 y 8 números más, sin el 0 ni el 15 (ej: 11 5000 1099).' : 'Falta el teléfono: poné el número desde el que nos escribió por WhatsApp.', 'err');
             node.querySelector('#f-tel').focus(); return;
           }
           // El código de descuento tiene que valer para ESTE pedido (teléfono y

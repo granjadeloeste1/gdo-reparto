@@ -39,6 +39,17 @@ window.GDO = window.GDO || {};
     return d.length >= 8;
   }
 
+  // Teléfono como lo necesitan los avisos: 10 números, sin 54, 9, 0 ni 15 (11 5000 1099 → 1150001099).
+  // Si vienen solo 8 le pone el 11. '' si no sirve. Se aceptan otras características (0220, 0237).
+  function normalizar(raw) {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (/^54/.test(d) && d.length >= 12) d = d.slice(2);
+    if (/^9\d{10}$/.test(d)) d = d.slice(1);
+    d = d.replace(/^0/, '').replace(/^1115(\d{8})$/, '11$1').replace(/^15(\d{8})$/, '11$1');
+    if (/^[2-9]\d{7}$/.test(d)) d = '11' + d;
+    return /^[1-9]\d{9}$/.test(d) ? d : '';
+  }
+
   // ¿Estamos en un celular/tablet? (ahí conviene la app nativa)
   function esMovil() {
     return /Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(navigator.userAgent || '');
@@ -108,7 +119,7 @@ window.GDO = window.GDO || {};
     return linkWpp(p && p.telefono, '¡Hola' + (nom ? ' ' + nom : '') + '! Soy el chofer de Granja del Oeste 🚚');
   }
 
-  GDO.Wpp = { tel: telWpp, tieneTel, link: linkWpp, escribir: linkEscribir, msg, seguimientoUrl, esMovil };
+  GDO.Wpp = { tel: telWpp, tieneTel, normalizar, link: linkWpp, escribir: linkEscribir, msg, seguimientoUrl, esMovil };
 
   /* ---------------- Compresión de imagen ---------------- */
   // Toma un File (foto de la cámara) y devuelve un dataURL JPEG reducido.
