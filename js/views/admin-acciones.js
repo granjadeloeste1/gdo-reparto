@@ -85,7 +85,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             <div class="modsel" id="cm-est">
               <button type="button" data-est="entregado" class="on">✓ ${retiro ? 'Lo retiró el cliente' : 'Se entregó'}</button>
               <button type="button" data-est="no_entregado">✕ No se entregó</button>
-            </div></div>
+            </div>
+            <span class="help" id="cm-aviso" style="display:none">Sale de la pantalla y pasa a <b>No entregados</b>: no se reprograma. Si el cliente lo quiere más adelante, hace un pedido nuevo. Si lo recibe otro día, no lo cierres acá: cambiale la fecha.</span></div>
           <div class="field"><label>¿Qué día?</label><input type="date" id="cm-fec" value="${esc(f)}" max="${esc(hoy)}"/>
             <span class="help">La fecha real. Es la que cuenta en Métricas y en la ficha del cliente.</span></div>
           <div class="field"><label>${retiro ? '¿Quién lo retiró?' : '¿Quién recibió?'} / motivo</label>
@@ -98,12 +99,13 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         node.querySelectorAll('#cm-est [data-est]').forEach((b) => b.onclick = () => {
           est = b.dataset.est;
           node.querySelectorAll('#cm-est [data-est]').forEach((x) => x.classList.toggle('on', x === b));
+          node.querySelector('#cm-aviso').style.display = est === 'no_entregado' ? '' : 'none';
           node.querySelector('[data-ok]').className = 'btn ' + (est === 'entregado' ? 'btn-verde' : 'btn-rojo');
         });
         node.querySelector('[data-cancel]').onclick = close;
         node.querySelector('[data-ok]').onclick = () => {
           Store.cerrarPedidoManual(p.id, { estado: est, fecha: node.querySelector('#cm-fec').value || f, detalle: node.querySelector('#cm-det').value.trim() });
-          toast(est === 'entregado' ? 'Pedido cerrado como entregado ✓' : 'Pedido marcado como no entregado', est === 'entregado' ? 'ok' : '');
+          toast(est === 'entregado' ? 'Pedido cerrado como entregado ✓' : 'Listo: pasó a No entregados', est === 'entregado' ? 'ok' : '');
           close(); GDO.App.render();
         };
       },

@@ -52,7 +52,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     // RETIROS EN SUCURSAL: no van a ninguna ruta, así que si no tuvieran su propio
     // lugar en el tablero no se verían hasta que alguien entre a Pedidos. Van
     // ordenados por el día que el cliente dijo que pasa (lo de hoy, primero).
-    const retiros = peds.filter((p) => esRetiro(p) && p.estado !== 'entregado')
+    const retiros = peds.filter((p) => esRetiro(p) && GDO.UI.activo(p))
       .sort((a, b) => {
         const fa = efFechaEntrega(a), fb = efFechaEntrega(b);
         if (fa && fb) return fa < fb ? -1 : (fa > fb ? 1 : 0);
@@ -75,7 +75,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         <div class="card kpi negro"><span class="ic">🕓</span><span class="num">${cont('pendiente')}</span><span class="lbl">Pendientes de asignar</span></div>
         <div class="card kpi amarillo" id="d-kpi-rutas" style="cursor:pointer" title="Ver cómo vienen las rutas"><span class="ic">🚚</span><span class="num">${rutasAct.length}</span><span class="lbl">Rutas activas</span></div>
         <div class="card kpi negro" id="d-kpi-ret" style="cursor:pointer" title="Ver los retiros en sucursal"><span class="ic">🏪</span><span class="num">${retiros.length}</span><span class="lbl">Retiros en sucursal${retirosHoy ? ' · ' + retirosHoy + ' hoy' : ''}${noRet.length ? ' · <b style="color:#E53935">' + noRet.length + ' sin retirar</b>' : ''}</span></div>
-        <div class="card kpi rojo"><span class="ic">⚠️</span><span class="num">${cont('no_entregado')}</span><span class="lbl">No entregados</span></div>
+        <div class="card kpi rojo" id="d-kpi-noent" style="cursor:pointer" title="Ver los no entregados"><span class="ic">⚠️</span><span class="num">${cont('no_entregado')}</span><span class="lbl">No entregados</span></div>
       </div>
       ${noRet.length ? `<div class="panel" id="d-noret" style="border-color:#E53935">
         <div class="panel-h"><h3>⚠️ No pasaron a retirar</h3><span class="chip chip-no">${noRet.length} pedido${noRet.length === 1 ? '' : 's'}</span></div>
@@ -89,8 +89,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         <div class="panel-h"><h3>Pedidos recientes</h3><button class="btn btn-primary btn-sm" id="d-new">+ Nuevo pedido</button></div>
         <div class="panel-b flush"><div id="d-tabla"></div></div>
       </div>`;
-    // Solo pedidos ACTIVOS (los entregados no ensucian el tablero; quedan guardados y se ven en Pedidos → "Entregado").
-    renderPedidosTabla(c.querySelector('#d-tabla'), peds.filter((p) => p.estado !== 'entregado').slice(-6).reverse());
+    // Solo pedidos ACTIVOS (los cerrados no ensucian el tablero; quedan guardados y se ven en Pedidos → "Entregados" / "No entregados").
+    renderPedidosTabla(c.querySelector('#d-tabla'), peds.filter(GDO.UI.activo).slice(-6).reverse());
     // Los retiros van APARTE, con la fecha en la que el cliente dijo que pasa: es
     // lo que hay que tener preparado en el mostrador, no algo para rutear.
     const boxRet = c.querySelector('#d-tabla-ret');
@@ -103,6 +103,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
       else { go('#/pedidos'); GDO.App.render(); }
     };
+    c.querySelector('#d-kpi-noent').onclick = () => { GDO._pedidosEstado = 'no_entregado'; go('#/pedidos'); };
     c.querySelector('#d-kpi-rutas').onclick = () => go('#/rutas');
     c.querySelector('#d-new').onclick = () => pedidoModal(null, () => GDO.App.render());
     const crmBox = c.querySelector('#d-crm');
@@ -156,7 +157,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     return L.join('\n');
   }
   function wspDelDiaModal() {
-    const peds = Store.pedidos().filter((p) => p.estado !== 'entregado');
+    const peds = Store.pedidos().filter(GDO.UI.activo);
     if (!peds.length) { toast('No hay pedidos pendientes.', 'error'); return; }
     const grupos = {};
     peds.forEach((p) => { const f = efFechaEntrega(p) || 'sin'; (grupos[f] = grupos[f] || []).push(p); });
@@ -302,11 +303,11 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       <div class="toolbar">
         <input type="search" id="p-q" placeholder="Buscar cliente, dirección o localidad…"/>
         <select id="p-est">
-          <option value="activos">Activos (sin entregados)</option>
+          <option value="activos">Activos (por resolver)</option>
           <option value="">Todos los estados</option>
           <option value="pendiente">Pendiente</option><option value="asignado">Asignado</option>
-          <option value="en_ruta">En ruta</option><option value="entregado">Entregado</option>
-          <option value="no_entregado">No entregado</option><option value="salteado">Salteado</option>
+          <option value="en_ruta">En ruta</option><option value="entregado">Entregados</option>
+          <option value="no_entregado">No entregados</option><option value="salteado">Salteado</option>
         </select>
         <select id="p-mod" title="Envío a domicilio o retiro en sucursal">
           <option value="">Reparto y retiros</option>
@@ -338,7 +339,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         <button class="btn btn-primary" id="p-new">+ Nuevo pedido</button>
       </div>
       ${soyVend ? linkVendedorHTML(Store.current()) : ''}
-      <div class="note">Los pedidos hechos por los clientes en la <b>tienda online</b> entran acá automáticamente como “pendientes”. Solo resta ubicarlos en el mapa y asignarles chofer. El panel muestra los <b>pedidos activos</b>; los <b>entregados</b> quedan guardados (con su comprobante) y los ves eligiendo “Entregado” o “Todos”.<br>Los de <b>🏪 retiro en sucursal</b> no entran al armado de rutas: se cierran acá con <b>✓</b> cuando el cliente los pasa a buscar, o se pasan a envío con <b>🚚</b> si hace falta llevárselos.</div>
+      <div class="note">Los pedidos hechos por los clientes en la <b>tienda online</b> entran acá automáticamente como “pendientes”. Solo resta ubicarlos en el mapa y asignarles chofer. El panel muestra los <b>pedidos activos</b>; los <b>entregados</b> (con su comprobante) y los <b>no entregados</b> que confirmaste quedan guardados: los ves eligiendo “Entregados”, “No entregados” o “Todos”.<br>Los de <b>🏪 retiro en sucursal</b> no entran al armado de rutas: se cierran acá con <b>✓</b> cuando el cliente los pasa a buscar, o se pasan a envío con <b>🚚</b> si hace falta llevárselos.</div>
       <div id="p-bulk" class="toolbar" style="display:none;align-items:center;background:var(--gris-cl);border:1px solid var(--gris-bd);border-radius:10px;padding:8px 12px;margin-bottom:10px">
         <b id="p-bulk-n">0 seleccionados</b>
         <div class="spacer"></div>
@@ -371,7 +372,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       const vend = c.querySelector('#p-vend') ? c.querySelector('#p-vend').value : '';
       if (vend) list = list.filter((p) => GDO.UI.deVendedor(p, vend));
       if (q) list = list.filter((p) => (p.cliente + ' ' + p.direccion + ' ' + (p.localidad || '') + ' ' + (p.razonSocial || '') + ' ' + (p.cuit || '')).toLowerCase().includes(q));
-      if (est === 'activos') list = list.filter((p) => p.estado !== 'entregado');
+      if (est === 'activos') list = list.filter(GDO.UI.activo);
       else if (est) list = list.filter((p) => p.estado === est);
       const mod = c.querySelector('#p-mod').value;
       if (mod === 'retiro') list = list.filter((p) => esRetiro(p));
@@ -399,6 +400,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       renderPedidosTabla(c.querySelector('#p-tabla'), list, { sel, onSel: refreshBulk });
       refreshBulk();
     };
+    // Se llega desde el cuadro "No entregados" del tablero: abre ya en esa categoría.
+    if (GDO._pedidosEstado) { c.querySelector('#p-est').value = GDO._pedidosEstado; GDO._pedidosEstado = null; }
     c.querySelector('#p-q').oninput = draw;
     c.querySelector('#p-est').onchange = () => { sel.clear(); draw(); };
     c.querySelector('#p-mod').onchange = () => { sel.clear(); draw(); };
@@ -592,9 +595,9 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             ${noRetirado(p) ? `<button class="btn btn-ghost btn-sm" data-reprog="${esc(p.id)}" title="No pasó a retirar: escribirle y pasarlo a otro día">🔁</button>` : ''}
             ${esRetiro(p) && p.estado === 'pendiente' ? `<button class="btn btn-ghost btn-sm" data-retirado="${esc(p.id)}" title="Marcar como retirado por el cliente">✓</button>` : ''}
             ${esRetiro(p) ? `<button class="btn btn-ghost btn-sm" data-modo="${esc(p.id)}" title="Este pedido necesita envío: pasarlo a reparto">🚚</button>` : ''}
-            ${(p.estado === 'no_entregado' || p.estado === 'salteado') && Store.rolActivo() !== 'vendedor' ? `<button class="btn btn-ghost btn-sm" data-reasig="${esc(p.id)}" title="Reabrir para reasignar a otra ruta">↻</button>` : ''}
-            ${!esRetiro(p) && p.estado !== 'entregado' && Store.rolActivo() !== 'vendedor' ? `<button class="btn btn-ghost btn-sm" data-cerrar="${esc(p.id)}" title="Ya se entregó: cerrarlo a mano, sin chofer">✓</button>` : ''}
-            ${p.estado === 'entregado' && Store.rolActivo() === 'admin' ? `<button class="btn btn-ghost btn-sm" data-reasig="${esc(p.id)}" title="Se cerró por error: volver a abrirlo">↩</button>` : ''}
+            ${((p.estado === 'no_entregado' && !GDO.UI.noEntregaConfirmada(p)) || p.estado === 'salteado') && Store.rolActivo() !== 'vendedor' ? `<button class="btn btn-ghost btn-sm" data-reasig="${esc(p.id)}" title="Reabrir para reasignar a otra ruta">↻</button>` : ''}
+            ${!esRetiro(p) && GDO.UI.activo(p) && Store.rolActivo() !== 'vendedor' ? `<button class="btn btn-ghost btn-sm" data-cerrar="${esc(p.id)}" title="Cerrarlo a mano: se entregó o no se entregó">✓</button>` : ''}
+            ${!GDO.UI.activo(p) && Store.rolActivo() === 'admin' ? `<button class="btn btn-ghost btn-sm" data-reasig="${esc(p.id)}" title="Se cerró por error: volver a abrirlo">↩</button>` : ''}
             ${p.pod ? `<button class="btn btn-ghost btn-sm" data-pod="${esc(p.id)}" title="Ver comprobante de entrega">🧾</button>` : ''}
             ${GDO.Wpp && GDO.Wpp.tieneTel(p.telefono) ? `<button class="btn btn-ghost btn-sm" data-wpp="${esc(p.id)}" title="Avisar al cliente por WhatsApp">💬</button>` : ''}
             ${bloqueadoVend(p) ? `<span class="small muted" title="Ya está en reparto: solo el administrador lo puede cambiar">🔒</span>` : `<button class="btn btn-ghost btn-sm" data-edit="${esc(p.id)}">✎</button>

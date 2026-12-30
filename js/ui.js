@@ -149,6 +149,18 @@ window.GDO = window.GDO || {};
     if (esRetiro(p) && p.estado === 'entregado') return '<span class="chip chip-entreg">✓ Retirado</span>';
     return ESTADO_CHIP[p.estado] || esc(p.estado || '');
   }
+  /* NO ENTREGADO CONFIRMADO (29-dic-2026): la oficina lo cerró a mano con "No se entregó".
+     Ya se sabe que no se reprograma: sale de la pantalla y queda en "No entregados"; si el
+     cliente lo quiere, hace un pedido nuevo. El que marcó el CHOFER sigue a la vista hasta que
+     la oficina decida (volver a repartirlo o confirmarlo). Se lee del historial, así vale
+     también para los que ya estaban cerrados de antes. */
+  function noEntregaConfirmada(p) {
+    if (!p || p.estado !== 'no_entregado') return false;
+    const h = (p.historia || []).filter((x) => x && x.est === 'no_entregado').pop();
+    return !!h && String(h.detalle || '').includes('cargado a mano');
+  }
+  // Pedido que todavía pide hacer algo: ni entregado ni "no entregado" confirmado.
+  const activo = (p) => !!p && p.estado !== 'entregado' && !noEntregaConfirmada(p);
   const ROL_CHIP = {
     admin: '<span class="chip chip-rol">Administrador</span>',
     vendedor: '<span class="chip chip-rol vendedor">Vendedor</span>',
@@ -380,6 +392,6 @@ window.GDO = window.GDO || {};
   }
 
   GDO.UI = { esc, imgSegura, avisoSinc, avisoSenal, h, toast, avisoRepetidos, specSegura, pagoInfo, pagoBox, cobroMedio, efectivoRuta, efectivoBox, precioDudoso, precioChip, modal, confirmDlg, fmtFecha, fmtHora, fmtDur, hace, proximoDiaFecha, diaSemanaDe,
-    ESTADO_CHIP, ROL_CHIP, estadoChip, esRetiro, modalidadDe, modalidadChip, MODALIDAD_CHIP, MODALIDAD_T, tipoDe, TIPOS, TIPO_T, TIPO_IC, TIPO_CHIP, fechaEfectiva,
+    ESTADO_CHIP, ROL_CHIP, estadoChip, noEntregaConfirmada, activo, esRetiro, modalidadDe, modalidadChip, MODALIDAD_CHIP, MODALIDAD_T, tipoDe, TIPOS, TIPO_T, TIPO_IC, TIPO_CHIP, fechaEfectiva,
     vendedorDe, vendedorIdDe, vendedorChip, linkVendedor, deVendedor, vendedorForzado, vendedoresLista, selectVendedor };
 })();

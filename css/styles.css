@@ -147,7 +147,9 @@ tbody tr:hover{background:#fafafa}
 
 /* ---------- Formularios ---------- */
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.field{display:flex;flex-direction:column;gap:6px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+/* iPhone: el campo de fecha trae un ancho propio y se salía de la ventana. */
+.field input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:44px}
 .field.col-2{grid-column:1/-1}
 label{font-size:13px;font-weight:600;color:#374151}
 input,select,textarea{

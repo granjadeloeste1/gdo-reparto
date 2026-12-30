@@ -244,3 +244,21 @@ test('armando una ruta: lo elegido se conserva y se respeta lo que cambió en la
   GDO.unirRuta(igual, base, plano(base));
   assert.deepStrictEqual([plano(igual.pedidoIds), plano(igual.orden)], [['a'], ['a']]);
 });
+
+test('no entregado confirmado por la oficina: sale de activos; el del chofer sigue a la vista', () => {
+  const { GDO, S, ids } = conRuta();
+  const { activo, noEntregaConfirmada } = GDO.UI;
+  // Lo marca el chofer: la oficina todavía tiene que decidir.
+  Object.assign(S.pedido(ids[0]), { estado: 'no_entregado', historia: [{ est: 'no_entregado', detalle: 'No había nadie' }] });
+  assert.deepStrictEqual([activo(S.pedido(ids[0])), noEntregaConfirmada(S.pedido(ids[0]))], [true, false]);
+  // La oficina lo confirma.
+  S.cerrarPedidoManual(ids[0], { estado: 'no_entregado', fecha: '2026-12-09' });
+  assert.deepStrictEqual([activo(S.pedido(ids[0])), noEntregaConfirmada(S.pedido(ids[0]))], [false, true]);
+  // Se cerró por error: al reabrirlo vuelve, y si el chofer lo marca otra vez queda a la vista.
+  S.reasignarPedido(ids[0]);
+  assert.strictEqual(activo(S.pedido(ids[0])), true);
+  const p = S.pedido(ids[0]); p.estado = 'no_entregado'; p.historia.push({ est: 'no_entregado', detalle: '' });
+  assert.strictEqual(activo(p), true);
+  S.cerrarPedidoManual(ids[1], { estado: 'entregado' });
+  assert.strictEqual(activo(S.pedido(ids[1])), false);
+});
