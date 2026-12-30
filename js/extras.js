@@ -8,29 +8,12 @@ window.GDO = window.GDO || {};
 (function () {
 
   /* ---------------- WhatsApp ---------------- */
-  // Normaliza un teléfono argentino a formato internacional para wa.me.
-  // Reglas de AR: país 54, celular agrega 9. Aceptamos lo que el operador
-  // haya cargado (con/ sin 0, con/ sin 15, con guiones o espacios) y lo dejamos
-  // como 549XXXXXXXXXX. Si ya viene con 54 lo respetamos.
+  // Teléfono para wa.me a partir de lo que haya cargado (11, 0220, otro país con +): 5491150001099, 59899123456.
   function telWpp(raw) {
-    let d = String(raw || '').replace(/[^\d]/g, '');
-    if (!d) return '';
-    // saca prefijo internacional 00
-    if (d.startsWith('00')) d = d.slice(2);
-    // ya viene con código de país
-    if (d.startsWith('54')) {
-      let rest = d.slice(2);
-      if (rest.startsWith('9')) rest = rest.slice(1); // normalizo, lo re-agrego abajo
-      rest = rest.replace(/^0/, '').replace(/^15/, '');
-      return '549' + rest;
-    }
-    // saca 0 inicial (larga distancia) y el 15 de celular
-    d = d.replace(/^0/, '');
-    // si quedó un 15 al principio del abonado lo sacamos
-    d = d.replace(/^15/, '');
-    // "11 15 5000-1099": el 15 después de la característica de Buenos Aires también sobra.
-    if (/^1115\d{8}$/.test(d)) d = '11' + d.slice(4);
-    return '549' + d;
+    const n = normalizar(raw);
+    if (n) return n.charAt(0) === '+' ? n.slice(1) : '549' + n;
+    const d = String(raw || '').replace(/\D/g, '').replace(/^0+/, '');
+    return !d ? '' : d.startsWith('54') ? d : '549' + d;
   }
 
   // ¿Tenemos un teléfono usable? (al menos ~8 dígitos de abonado)
@@ -39,15 +22,19 @@ window.GDO = window.GDO || {};
     return d.length >= 8;
   }
 
-  // Teléfono como lo necesitan los avisos: 10 números, sin 54, 9, 0 ni 15 (11 5000 1099 → 1150001099).
-  // Si vienen solo 8 le pone el 11. '' si no sirve. Se aceptan otras características (0220, 0237).
+  // Teléfono como queda en el pedido: argentino en 10 números (1150001099, 2204121136); de otro país, con +
+  // (+59899123456). '' si no sirve. Es la misma regla que telefono() de la tienda y limpiar() del bot.
   function normalizar(raw) {
-    let d = String(raw || '').replace(/\D/g, '');
-    if (/^54/.test(d) && d.length >= 12) d = d.slice(2);
-    if (/^9\d{10}$/.test(d)) d = d.slice(1);
-    d = d.replace(/^0/, '').replace(/^1115(\d{8})$/, '11$1').replace(/^15(\d{8})$/, '11$1');
+    const s = String(raw || '').trim(), conMas = /^(\+|00)/.test(s);
+    let d = s.replace(/\D/g, '').replace(/^00/, '');
+    if (/^54\d{10,}$/.test(d)) d = d.slice(2);
+    else if ((conMas && !/^(54|1[15]\d{8}$)/.test(d) && /^[1-9]\d{7,14}$/.test(d)) || /^5[0-35-9]\d{9,11}$/.test(d)) return '+' + d;
+    if (/^9(\d{10}|\d{12})$/.test(d)) d = d.slice(1);
+    d = d.replace(/^0/, '');
+    if (d.length === 12) d = d.replace(/^(11|[23]\d\d|[23]\d{3})15/, '$1');
+    d = d.replace(/^15(\d{8})$/, '11$1');
     if (/^[2-9]\d{7}$/.test(d)) d = '11' + d;
-    return /^[1-9]\d{9}$/.test(d) ? d : '';
+    return /^(11|[23]\d)\d{8}$/.test(d) ? d : '';
   }
 
   // ¿Estamos en un celular/tablet? (ahí conviene la app nativa)
