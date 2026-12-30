@@ -635,15 +635,15 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     box.querySelectorAll('[data-pod]').forEach((b) => b.onclick = () => podModal(Store.pedido(b.dataset.pod)));
     box.querySelectorAll('[data-wpp]').forEach((b) => b.onclick = () => wppModal(Store.pedido(b.dataset.wpp)));
     box.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => pedidoModal(b.dataset.edit, () => GDO.App.render()));
-    box.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => pedidoModal(b.dataset.ver, () => GDO.App.render()));
+    box.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => GDO.Views.verPedidoModal(b.dataset.ver));
     box.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => {
       const p = Store.pedido(b.dataset.del);
       confirmDlg(`¿Eliminar el pedido de "${p.cliente}"?`, () => { Store.deletePedido(p.id); toast('Pedido eliminado', 'ok'); GDO.App.render(); });
     });
   }
   /* ---- Tabla de RETIROS EN SUCURSAL (tablero) ----
-     Mira otra cosa que la tabla de pedidos: acá no importa la dirección ni el
-     chofer, importa QUÉ hay que preparar y PARA CUÁNDO dijo el cliente que pasa. */
+     Quién pasa, cuándo y los botones. Los productos NO van acá (Matías, 30-dic-2026: para tocar
+     "Reprogramar" había que correrse hasta el fondo): se ven tocando el pedido. */
   function renderRetirosTabla(box, list) {
     if (!list.length) { box.innerHTML = `<div class="empty">No hay retiros pendientes.</div>`; return; }
     const hoy = isoHoy();
@@ -660,14 +660,13 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         : (f < hoy ? ' <span class="chip chip-no" style="font-size:10px">vencido</span>' : '');
       return '<b>' + esc(diaSemanaDe(f)) + '</b> ' + fmtFecha(f) + marca + franja(p);
     };
-    box.innerHTML = `<table><thead><tr>
-        <th>Cliente</th><th>Pedido</th><th>Pasa a retirar</th><th>Total</th><th></th>
+    box.innerHTML = `<table class="tbl-cards tbl-ret"><thead><tr>
+        <th>Cliente</th><th>Pasa a retirar</th><th>Total</th><th></th>
       </tr></thead><tbody>${list.map((p) => `
         <tr>
           <td><b data-ver="${esc(p.id)}" style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted" title="Ver detalle del pedido">${esc(p.cliente)}</b>${GDO.UI.precioChip(p)}
             ${p.origen === 'tienda' ? ' <span class="chip chip-asig" style="font-size:10px">🛒 Tienda</span>' : ''}${chipDesc(p)}${chipAvisoRetiro(p)}
             <div class="small muted">${esc(p.telefono || '')}</div></td>
-          <td class="small">${esc(resumenItems(p.items)) || '<span class="muted">Sin detalle</span>'}</td>
           <td class="small">${cuando(p)}</td>
           <td class="small">${p.totalEstimado ? fmtM(p.totalEstimado) : '<span class="muted">—</span>'}</td>
           <td class="t-actions">
@@ -684,11 +683,10 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
     box.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => modalidadModal(Store.pedido(b.dataset.modo)));
     box.querySelectorAll('[data-wpp]').forEach((b) => b.onclick = () => wppModal(Store.pedido(b.dataset.wpp)));
     box.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => pedidoModal(b.dataset.edit, () => GDO.App.render()));
-    box.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => pedidoModal(b.dataset.ver, () => GDO.App.render()));
+    // Se puede tocar en cualquier parte del renglón, no solo en el nombre.
+    box.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = (e) => { if (!e.target.closest('button,a')) GDO.Views.verPedidoModal(tr.querySelector('[data-ver]').dataset.ver); });
   }
   GDO.Views.renderRetirosTabla = renderRetirosTabla;
-
-  const resumenItems = (items) => (items || []).map((i) => `${i.cantidad}× ${GDO.Lista ? GDO.Lista.nombreItem(i) : i.producto}`).join(', ');
 
   // Si el pedido ya forma parte de un reparto, muestra una carpeta-enlace 🗂️
   // junto al estado. Al tocarla se abre una ventana con la ruta, el chofer y

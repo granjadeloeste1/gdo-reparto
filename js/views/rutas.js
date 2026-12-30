@@ -334,7 +334,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
         else { ruta.pedidoIds = ruta.pedidoIds.filter((x) => x !== id); delete ruta.demoraPorId[id]; }
         recompute();
       });
-      pedsBox.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => { if (GDO.pedidoModal) GDO.pedidoModal(b.dataset.ver); });
+      pedsBox.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => { GDO.Views.verPedidoModal(b.dataset.ver, () => {}); });
       // Alerta "otro día": al tocarla explica qué pasa y deja corregirlo ahí mismo.
       pedsBox.querySelectorAll('[data-otro]').forEach((b) => b.onclick = () => {
         const p = Store.pedido(b.dataset.otro); if (!p) return;

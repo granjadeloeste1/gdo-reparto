@@ -335,6 +335,23 @@ textarea{resize:vertical;min-height:74px}
   table.tbl-cards td.t-actions{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;white-space:normal}
   table.tbl-cards td.t-actions .btn{min-width:40px;min-height:38px;font-size:16px}
 }
+/* Retiros del tablero: cliente, cuándo pasa y los botones grandes a la vista. */
+.tbl-ret tbody tr{cursor:pointer}
+@media (max-width:860px){
+  table.tbl-ret td:nth-last-child(4){flex:1 1 100%}
+  table.tbl-ret td:nth-last-child(3){flex:1 1 auto}
+  table.tbl-ret td.t-actions [data-reprog],table.tbl-ret td.t-actions [data-retirado]{flex:1 1 45%;font-size:14px}
+}
+/* Ver el pedido entero */
+.vp-dat{display:grid;gap:6px;font-size:14px;margin-bottom:12px}
+.vp-it{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--gris-bd);font-size:14.5px}
+.vp-it b{flex:0 0 86px}
+.vp-it span{flex:1;min-width:0;overflow-wrap:anywhere}
+.vp-it .vp-p{flex:0 0 auto;color:var(--gris)}
+.vp-tot{display:flex;justify-content:space-between;padding:10px 0 0;border-top:1px solid var(--gris-bd);font-size:15px}
+.dped{margin-top:8px;font-size:14px}
+.dped summary{cursor:pointer;font-weight:600;padding:8px 0}
+.dped div{padding:5px 0;border-top:1px solid var(--gris-bd)}
 .mobile-tabbar{display:none}
 @media (max-width:860px){
   .mobile-tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--gris-bd);z-index:40;padding-bottom:env(safe-area-inset-bottom)}

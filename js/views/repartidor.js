@@ -130,6 +130,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   }
 
   /* ---------- Ejecución de ruta ---------- */
+  const _abiertos = new Set();   // pedidos que el chofer dejó desplegados (la pantalla se redibuja sola)
   GDO.Views.rutaChofer = function (mount, rutaId) {
     const miVista = ++_vistaActual;
     const me = Store.current();
@@ -344,7 +345,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
             <div><div class="cli">${esc(p.cliente)}</div><div class="dir">${esc(p.direccion)}${p.localidad ? ', ' + esc(p.localidad) : ''}${p.entrecalles ? ' · ' + esc(p.entrecalles) : ''}</div>${GDO.timbreTxt(p) ? '<div class="dir"><b>🔔 ' + esc(GDO.timbreTxt(p)) + '</b></div>' : ''}</div></div>
             ${badge}</div>
           ${GDO.UI.pagoBox(p)}
-          <div class="eta">${done ? '' : '⏱ Llegada estimada ' + fmtHora(etaMostrar(p, calc.llegada[i])) + ' · '}${esc((p.items||[]).map((x)=>x.cantidad+'× '+x.producto).join(', '))}</div>
+          ${done ? '' : '<div class="eta">⏱ Llegada estimada ' + fmtHora(etaMostrar(p, calc.llegada[i])) + '</div>'}
+          ${(p.items || []).length ? `<details class="dped" data-ped="${esc(p.id)}"${_abiertos.has(p.id) ? ' open' : ''}><summary>📦 Ver el pedido (${p.items.length} producto${p.items.length === 1 ? '' : 's'})</summary>${p.items.map((x) => '<div>' + esc(x.cantidad + '× ' + (GDO.Lista ? GDO.Lista.nombreItem(x) : x.producto)) + '</div>').join('')}</details>` : ''}
           ${p.especificaciones ? `<div class="spec">📌 ${esc(GDO.UI.specSegura(p))}</div>` : ''}
           ${p.puntos > 0 ? `<div class="spec">⭐ ${p.puntosAcreditados ? 'Puntos GDO acreditados (' + fmtN(p.puntos) + ')' : fmtN(p.puntos) + ' Puntos GDO al entregar'}</div>` : ''}
           ${aceptada && ruta.estado !== 'finalizada' && !done ? `<div class="acts">
@@ -372,6 +374,8 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
               <button class="btn btn-verde full" data-volvi>✓ Llegué al depósito · finalizar ruta</button>
             </div>` : ''}
         </div>`;
+
+      box.querySelectorAll('[data-ped]').forEach((d) => d.ontoggle = () => { if (d.open) _abiertos.add(d.dataset.ped); else _abiertos.delete(d.dataset.ped); });
 
       // acciones
       const ac = mount.querySelector('#d-aceptar');

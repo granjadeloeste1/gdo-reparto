@@ -126,7 +126,7 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
       pintarTarjetas();
       poner(det.querySelector('#seg-info'), d.txt);
       if (poner(listas, d.listas)) listas.querySelectorAll('[data-ver]').forEach((b) => {
-        b.onclick = () => { if (Store.pedido(b.dataset.ver)) GDO.pedidoModal(b.dataset.ver, () => GDO.App.render()); };
+        b.onclick = () => { GDO.Views.verPedidoModal(b.dataset.ver); };
         b.onkeydown = (e) => { if (e.key === 'Enter') b.onclick(); };
       });
       mapa(s);

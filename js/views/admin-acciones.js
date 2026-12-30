@@ -38,6 +38,38 @@ window.GDO = window.GDO || {}; GDO.Views = GDO.Views || {};
   }
   GDO.Views.asignacionModal = asignacionModal;
 
+  /* ---- VER el pedido: el cliente y todo lo que lleva, en una pantalla ----
+     Se abre al tocar un pedido en el tablero, en Pedidos y en las rutas. Para cambiarlo: "Modificar". */
+  function verPedidoModal(id, after) {
+    const p = Store.pedido(id);
+    if (!p) return;
+    const m$ = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+    const f = efFechaEntrega(p), ret = esRetiro(p), items = p.items || [];
+    let sub = 0;
+    const filas = items.map((it) => {
+      const st = GDO.Lista ? GDO.Lista.montoItem(it) : (it.cantidad || 0) * (it.precio || 0); sub += st;
+      return `<div class="vp-it"><b>${esc(it.cantidad != null ? it.cantidad : '')} ${esc(it.unidad || '')}</b><span>${esc(GDO.Lista ? GDO.Lista.nombreItem(it) : it.producto)}</span><span class="vp-p">${st ? m$(st) : ''}</span></div>`;
+    }).join('');
+    const notas = p.especificaciones ? GDO.UI.specSegura(p) : '', total = p.totalEstimado || sub;
+    modal({
+      title: esc(p.cliente || 'Sin nombre'), width: 520,
+      bodyHTML: `<div class="vp-dat">
+          <div>${ret ? '🏪 Retira en el local' : '🚚 ' + (GDO.Views.dirLoc(p) || 'Sin dirección')}${f ? ' · <b>' + esc(diaSemanaDe(f)) + ' ' + fmtFecha(f) + '</b>' : ''}${p.ventana ? ' · ' + esc(p.ventana) : ''}</div>
+          ${p.telefono ? '<div>📱 ' + esc(p.telefono) + '</div>' : ''}
+          <div>${estadoChip(p)}</div></div>
+        <div class="vp-its">${filas || '<div class="empty">Este pedido no tiene productos cargados.</div>'}</div>
+        ${p.descuento && p.descuento.monto ? '<div class="vp-tot"><span>🎟️ Descuento</span><span>−' + m$(p.descuento.monto) + '</span></div>' : ''}
+        ${total ? '<div class="vp-tot"><b>Total estimado</b><b>' + m$(total) + '</b></div>' : ''}
+        ${notas ? '<div class="note" style="margin:12px 0 0">📝 ' + esc(notas) + '</div>' : ''}`,
+      footHTML: `<button class="btn btn-ghost" data-mod>✎ Modificar</button><button class="btn btn-primary" data-cancel>Cerrar</button>`,
+      onMount(node, close) {
+        node.querySelector('[data-cancel]').onclick = close;
+        node.querySelector('[data-mod]').onclick = () => { close(); GDO.pedidoModal(p.id, after || (() => GDO.App.render())); };
+      },
+    });
+  }
+  GDO.Views.verPedidoModal = verPedidoModal;
+
   /* ---- Cerrar un pedido de RETIRO: el cliente lo pasó a buscar ----
      Es el equivalente al "Entregado" del chofer, pero lo hace el mostrador: en
      un retiro no hay ruta ni celular del repartidor que lo marque. Queda como
